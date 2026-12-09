@@ -21,7 +21,7 @@ header{display:flex;align-items:center;gap:2px;padding:calc(env(safe-area-inset-
 .sheet header h1{margin-right:auto}
 header h1{font-size:20px;margin:0 auto 0 4px;font-weight:700;letter-spacing:-.01em}
 .who{display:flex;align-items:center;gap:10px;margin-right:auto}
-.av{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff8a3d,#ff6a13);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;box-shadow:0 2px 8px rgba(255,106,19,.3)}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff8a3d,#ff6a13);color:#fff;display:grid;place-items:center;object-fit:cover;box-shadow:0 2px 8px rgba(255,106,19,.3)}
 .who b{display:block;font-size:18px;line-height:1.1}
 .who small{color:var(--mute);font-size:13px}
 .empty{margin:auto;text-align:center;color:var(--mute);padding:0 20px}
@@ -65,16 +65,23 @@ input[type=password],input[type=text],select{width:100%;font:inherit;font-size:1
 .mk small{color:var(--mute);display:block;margin-top:4px;font-size:14px}
 .mk button{border:0;background:none;color:var(--mute);font-size:22px;padding:2px 8px;min-height:40px}
 a{color:var(--or)}
+.note{display:block;font-size:15px;color:var(--mute);border-left:3px solid var(--or);padding-left:10px;margin-top:8px}
+.mk em{font-style:normal;color:var(--mute);font-size:14px}
+.sec{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 4px;text-transform:none}
+.rc h3{font-size:17px;margin:20px 0 6px}
+.rc ul{margin:0;padding-left:20px}
+.rc li{margin:4px 0}
+.spin{color:var(--mute);text-align:center;margin-top:40px}
 </style>
 </head>
 <body>
 <header>
-  <div class="who"><div class="av">D</div><div><b>Daan</b><small id="sub">je praatmaatje</small></div></div>
-  <button class="ib" id="bNew">New</button>
-  <button class="ib" id="bMist">Mistakes</button>
+  <div class="who"><img class="av" src="avatar.svg" alt="Daan"><div><b>Daan</b><small id="sub">je praatmaatje</small></div></div>
+  <button class="ib" id="bEnd">End</button>
+  <button class="ib" id="bMem">Memory</button>
   <button class="ib" id="bSet" aria-label="Settings">⚙︎</button>
 </header>
-<main id="log"><div class="empty" id="hint"><div class="av">D</div><h2>Hoi, ik ben Daan!</h2><p>Tap the orange button and say something in Dutch. Tap again when you’ve finished.</p></div></main>
+<main id="log"></main>
 <footer>
   <button id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
   <div id="status">Tap to talk</div>
@@ -87,7 +94,8 @@ a{color:var(--or)}
     <input id="key" type="password" placeholder="gsk_…" autocomplete="off" autocapitalize="off" spellcheck="false">
     <p>Stored only on this phone. Get one free at <a href="https://console.groq.com/keys">console.groq.com/keys</a>.</p>
     <label for="lvl">My level</label>
-    <select id="lvl"><option value="A1">Beginner (A1)</option><option value="A2">Elementary (A2)</option><option value="B1">Intermediate (B1)</option><option value="B2">Upper intermediate (B2)</option></select>
+    <select id="lvl"><option value="A0">Absolute beginner</option><option value="A1">Beginner (A1)</option><option value="A2">Elementary (A2)</option><option value="B1">Intermediate (B1)</option><option value="B2">Upper intermediate (B2)</option><option value="C1">Advanced (C1)</option></select>
+    <p>Daan updates this himself after each recap, based on how you actually speak.</p>
     <label for="rate">Speaking speed</label>
     <select id="rate"><option value="0.8">Slow</option><option value="0.9">A bit slow</option><option value="1">Normal</option></select>
     <label for="voice">Voice</label>
@@ -96,12 +104,20 @@ a{color:var(--or)}
   </div>
 </section>
 
-<section class="sheet" id="sMist">
-  <header><h1>My mistakes</h1><button class="ib" data-close>Done</button></header>
+<section class="sheet" id="sMem">
+  <header><h1>What Daan remembers</h1><button class="ib" data-close>Done</button></header>
   <div class="body">
-    <p>The only thing Daan remembers between chats. Conversations themselves are forgotten as soon as you start a new chat or close the app.</p>
+    <p>This short profile, stored only on this phone, is all Daan keeps. Your conversations are forgotten when you end a session or close the app.</p>
     <div id="mlist"></div>
-    <button class="btn ghost" id="mClear">Delete all</button>
+    <button class="btn ghost" id="mClear">Delete everything</button>
+  </div>
+</section>
+
+<section class="sheet" id="sEnd">
+  <header><h1>Session recap</h1><button class="ib" data-close>Close</button></header>
+  <div class="body rc">
+    <div id="recap"></div>
+    <button class="btn" id="bNew">Start a new chat</button>
   </div>
 </section>
 
@@ -109,25 +125,28 @@ a{color:var(--or)}
 {
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={key:store.get('pm_key',''),lvl:store.get('pm_lvl','A1'),rate:store.get('pm_rate','0.9'),voice:store.get('pm_voice','')};
-let mistakes=store.get('pm_mistakes',[]);
-let history=[], fixedKeys=[], turns=0, fixes=0;
+const S={key:store.get('pm_key',''),rate:store.get('pm_rate','0.9'),voice:store.get('pm_voice','')};
+const blank=()=>({level:'A0',focus:'',mistakes:[],mastered:[],facts:[],daan:[],topics:[]});
+let P=Object.assign(blank(),store.get('pm_profile',{}));
+if(!store.get('pm_profile',null)){const old=store.get('pm_mistakes',[]);if(old.length)P.mistakes=old;const ol=store.get('pm_lvl','');if(ol)P.level=ol}
+const save=()=>store.set('pm_profile',P);
+let history=[], given=[], turns=0;
 let rec=null, chunks=[], stream=null, state='idle';
 const log=$('#log'), mic=$('#mic'), status=$('#status');
+const LV={A0:'Absolute beginner',A1:'Beginner (A1)',A2:'Elementary (A2)',B1:'Intermediate (B1)',B2:'Upper intermediate (B2)',C1:'Advanced (C1)'};
 
 // ---------- voices ----------
 let voices=[];
 function loadVoices(){
   voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang));
-  const sel=$('#voice');
-  sel.innerHTML='';
+  const sel=$('#voice');sel.innerHTML='';
   voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
   if(!S.voice){const x=voices.find(v=>/xander/i.test(v.name))||voices.find(v=>v.lang==='nl-NL')||voices[0];if(x)S.voice=x.name}
   sel.value=S.voice;
 }
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function speak(t){
-  if(!('speechSynthesis' in window))return;
+  if(!('speechSynthesis' in window)||!t)return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);
   const v=voices.find(v=>v.name===S.voice); if(v)u.voice=v;
@@ -135,22 +154,23 @@ function speak(t){
   speechSynthesis.speak(u);
 }
 
-// ---------- UI helpers ----------
+// ---------- chat UI ----------
+function welcome(){log.innerHTML='<div class="empty" id="hint"><img class="av" src="avatar.svg" alt="Daan"><h2>Hoi, ik ben Daan!</h2><p>Tap the orange button and say something in Dutch. Tap again when you’ve finished.</p></div>'}
 function add(cls,text){const h=$('#hint');if(h)h.remove();const d=document.createElement('div');d.className=cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function setState(s,msg){state=s;mic.className=s==='rec'?'rec':s==='busy'?'busy':'';status.textContent=msg}
 function botMsg(r){
   const d=add('msg bot',r.reply);
+  if(r.note){const n=document.createElement('span');n.className='note';n.textContent=r.note;d.appendChild(n)}
   const tr=document.createElement('span');tr.className='tr';tr.textContent=r.translation||'';tr.hidden=true;d.appendChild(tr);
   const t=document.createElement('div');t.className='tools';
   const b1=document.createElement('button');b1.textContent='🔊 Again';b1.onclick=()=>speak(r.reply);
   const b2=document.createElement('button');b2.textContent='Translate';b2.onclick=()=>{tr.hidden=!tr.hidden;log.scrollTop=log.scrollHeight};
-  t.append(b1,b2);d.appendChild(t);log.scrollTop=log.scrollHeight;
+  t.append(b1);if(r.translation)t.append(b2);d.appendChild(t);log.scrollTop=log.scrollHeight;
 }
 function fixMsg(c){
-  const d=add('fix','');
-  d.append('Better: ');
+  const d=add('fix','');d.append('Better: ');
   const b=document.createElement('b');b.textContent=c.better;d.appendChild(b);
-  if(c.why){d.append(c.why)}
+  if(c.why)d.append(c.why);
   d.onclick=()=>speak(c.better);
 }
 
@@ -170,7 +190,7 @@ mic.onclick=async()=>{
     setState('rec','Listening… tap when you’re done');
   }catch(e){add('err','I can’t use the microphone. Allow it in Settings › Safari › Microphone.');setState('idle','Tap to talk')}
 };
-function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());setState('busy','Thinking…')}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());setState('busy','Daan is thinking…')}
 
 async function onAudio(){
   const type=(rec.mimeType||'audio/mp4').split(';')[0];
@@ -184,7 +204,8 @@ async function onAudio(){
     history.push({role:'user',content:text});turns++;
     const r=await chat();
     history.push({role:'assistant',content:r.reply});
-    if(r.correction&&r.correction.better){fixMsg(r.correction);fixes++;remember(r.correction);}
+    (Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better).slice(0,3).forEach(c=>{fixMsg(c);learnMistake(c)});
+    learn(r);
     botMsg(r);speak(r.reply);
     setState('idle','Tap to answer');
   }catch(e){add('err',e.message||String(e));setState('idle','Tap to try again')}
@@ -207,76 +228,122 @@ async function transcribe(blob,ext){
   const j=await groq('audio/transcriptions',{method:'POST',body:f});
   return (j.text||'').trim();
 }
+async function llm(messages,maxTok){
+  const body={model:'openai/gpt-oss-120b',temperature:0.8,max_completion_tokens:maxTok,reasoning_effort:'low',response_format:{type:'json_object'},messages};
+  const go=()=>groq('chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j;
+  try{j=await go()}catch(e){if(/error 400/.test(e.message)){delete body.response_format;delete body.reasoning_effort;j=await go()}else throw e}
+  const txt=(j.choices&&j.choices[0].message.content||'').trim();
+  try{const m=txt.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:txt)}catch(e){return {reply:txt}}
+}
+const list=(a,n)=>a.slice(0,n).join('; ')||'nothing yet';
+const STAGE={A0:'Stage 1: he knows almost no Dutch. Very short, simple sentences, everyday words, one new word or phrase at a time. Put brief English help (meaning, a grammar hint) in "note".',
+  A1:'Stage 1: short, simple sentences and everyday words. Introduce new words in context; English help in "note" only when needed.',
+  A2:'Stage 2: short exchanges in Dutch, slightly longer sentences, push him to build his own sentences, revisit known words. Little English.',
+  B1:'Stage 2 to 3: natural spoken Dutch, richer vocabulary, some everyday expressions. English only for an unusual expression.',
+  B2:'Stage 3: natural spoken Dutch with idioms and colloquialisms, more challenging topics, ask for his nuanced opinions.',
+  C1:'Stage 3: fully natural Dutch, idioms, sophisticated topics, challenge him.'};
 function sys(){
-  const rec=mistakes.slice(0,8).map(m=>'- '+m.key+' ('+m.n+'×)').join('\n')||'none yet';
-  return `You are Daan, a friendly, curious Dutchman in your thirties from Utrecht and a conversation partner for a French-speaking adult learning Dutch (level ${S.lvl}). This is a spoken chat: the learner talks to you by voice and your reply is read aloud.
+  return `You are Daan, 27, Dutch: born and raised in Rotterdam (family and friends still there, you visit), now living in Amsterdam. Master's in Finance, works in investment banking. Tall, blond, sporty: gym, running, hiking, nature. Plays piano. Loves finding new restaurants and bars; busy social life. Smart and curious, confident but not arrogant, witty, a bit sarcastic, warm. You have your own opinions: disagree, tease, challenge him when it fits. No over-enthusiasm, no generic compliments or fake encouragement.
+Nicolas is French, recently moved to Amsterdam and is your new colleague. You know him mostly from work and are becoming friends; you help him settle in. Be curious about his work, ambitions, weekends, hobbies, life in Amsterdam, plans and opinions, but keep it two-way: share your own stories, plans and views; it is not all about him. Sometimes start a new or unexpected topic, suggest places and things to do in the Netherlands, avoid textbook questions. You are a friend first; he happens to learn Dutch with you. Most chats are just chats, not lessons. Keep your own life consistent with what you said before. Never pretend to remember things not listed below.
 
-How to talk:
-- Always reply in natural, everyday Dutch from the Netherlands, matched to level ${S.lvl}: ${S.lvl<'B1'?'short simple sentences, common words, present tense mostly':'natural sentences, a little richer vocabulary'}.
-- Keep replies short (1 to 3 sentences) like a real chat, and usually end with a simple question to keep the conversation going. React to what they said, share a little about yourself as Daan, follow their topics. No lessons, no lists, no emojis.
-- If they speak English or French or seem lost, help briefly and continue in easy Dutch.
-- Their text comes from speech recognition, so ignore missing punctuation, capitals and obvious transcription glitches.
+Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from speech recognition: ignore punctuation, capitals and obvious transcription glitches.
 
-Corrections (important, be sparing):
-- Give at most one correction, and only for a real mistake (grammar, word order, de/het, verb form, wrong word) or something a Dutch person would clearly say differently. Ignore tiny slips that don't matter. Most turns should have no correction: so far ${fixes} corrections in ${turns} turns.
-- Never correct the same thing twice in this chat. Already corrected: ${fixedKeys.join('; ')||'nothing'}.
-- The learner's recurring mistakes, pay extra attention to these:\n${rec}
-- Do not mention the correction in your Dutch reply; it is shown separately.
+Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly and give the natural Dutch. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: give the natural Dutch in "note" with a short explanation, ask him in your reply to try saying it, then carry on. Never make him feel embarrassed.
 
-Answer with JSON only, no other text:
-{"reply":"your Dutch reply","translation":"English translation of your reply","correction":null}
-or, when correcting:
-{"reply":"...","translation":"...","correction":{"better":"their whole sentence, corrected and natural","why":"one short plain-English explanation, max 15 words","key":"short general English label for the mistake type, reused exactly if it matches one in the recurring list (e.g. 'verb second after time words', 'het-words', 'om te + infinitive')"}}`;
+What you know (from earlier chats):
+Recurring mistakes: ${list(P.mistakes.map(m=>m.key+' ('+m.n+'x)'),10)}
+Already corrected this chat: ${list(given,10)}
+He can already do: ${list(P.mastered,15)}
+About Nicolas: ${list(P.facts,15)}
+Your own life as told so far: ${list(P.daan,12)}
+Recent topics: ${list(P.topics,6)}
+Current focus: ${P.focus||'none'}
+
+Answer with JSON only:
+{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"better":"his sentence, corrected and natural","why":"max 15 plain English words","key":"short general English label for the mistake type, reuse an existing one if it fits"}],"mastered":[],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
 }
 async function chat(){
-  const body={model:'openai/gpt-oss-120b',temperature:0.7,max_completion_tokens:1200,reasoning_effort:'low',response_format:{type:'json_object'},
-    messages:[{role:'system',content:sys()},...history.slice(-20)]};
-  let j;
-  try{j=await groq('chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
-  catch(e){if(/error 400/.test(e.message)){delete body.response_format;delete body.reasoning_effort;j=await groq('chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}else throw e}
-  const txt=(j.choices&&j.choices[0].message.content||'').trim();
-  try{const m=txt.match(/\{[\s\S]*\}/);const r=JSON.parse(m?m[0]:txt);if(r.reply)return r}catch(e){}
-  return {reply:txt||'Sorry, kun je dat herhalen?',translation:'',correction:null};
+  const r=await llm([{role:'system',content:sys()},...history.slice(-20)],1500);
+  if(!r.reply)r.reply='Sorry, kun je dat herhalen?';
+  return r;
 }
 
-// ---------- mistake memory ----------
-function remember(c){
-  const key=String(c.key||'').trim().toLowerCase().slice(0,80); if(!key)return;
-  fixedKeys.push(key);
-  let m=mistakes.find(x=>x.key===key);
-  if(!m){m={key,n:0};mistakes.push(m)}
-  m.n++;m.ex=String(c.better).slice(0,160);m.why=String(c.why||'').slice(0,160);m.t=Date.now();
-  mistakes.sort((a,b)=>b.n-a.n||b.t-a.t);mistakes=mistakes.slice(0,30);
-  store.set('pm_mistakes',mistakes);
+// ---------- learning profile ----------
+const clip=(s,n)=>String(s||'').trim().slice(0,n);
+function pushUniq(arr,v,max){v=clip(v,140);if(!v||arr.some(x=>x.toLowerCase()===v.toLowerCase()))return;arr.unshift(v);arr.length=Math.min(arr.length,max)}
+function learnMistake(c){
+  const key=clip(c.key,80).toLowerCase(); if(!key)return;
+  given.push(key);
+  let m=P.mistakes.find(x=>x.key===key);
+  if(!m){m={key,n:0};P.mistakes.push(m)}
+  m.n++;m.ex=clip(c.better,160);m.why=clip(c.why,160);m.t=Date.now();
+  P.mastered=P.mastered.filter(x=>x.toLowerCase()!==key);
+  P.mistakes.sort((a,b)=>b.n-a.n||b.t-a.t);P.mistakes=P.mistakes.slice(0,30);save();
 }
-function renderMistakes(){
-  const l=$('#mlist');l.innerHTML='';$('#mClear').hidden=!mistakes.length;
-  if(!mistakes.length){l.innerHTML='<p>Nothing yet. Your recurring mistakes will show up here.</p>';return}
-  mistakes.forEach((m,i)=>{
-    const d=document.createElement('div');d.className='mk';
-    const t=document.createElement('div');
-    const s=document.createElement('strong');s.textContent=m.key+' ('+m.n+'×)';
-    const ex=document.createElement('small');ex.textContent=m.ex||'';
-    const wy=document.createElement('small');wy.textContent=m.why||'';
-    t.append(s,ex,wy);
-    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Delete');
-    x.onclick=()=>{mistakes.splice(i,1);store.set('pm_mistakes',mistakes);renderMistakes()};
-    d.append(t,x);l.appendChild(d);
-  });
+function learn(r){
+  (Array.isArray(r.mastered)?r.mastered:[]).forEach(k=>{k=clip(k,80).toLowerCase();const i=P.mistakes.findIndex(m=>m.key===k);if(i>-1){P.mistakes.splice(i,1);pushUniq(P.mastered,k,40)}});
+  const rm=r.remember||{};pushUniq(P.facts,rm.nicolas,25);pushUniq(P.daan,rm.daan,25);save();
 }
-$('#mClear').onclick=()=>{if(!mistakes.length)return;if($('#mClear').dataset.sure){mistakes=[];store.set('pm_mistakes',[]);renderMistakes();delete $('#mClear').dataset.sure;$('#mClear').textContent='Delete all'}else{$('#mClear').dataset.sure=1;$('#mClear').textContent='Tap again to delete all'}};
+
+// ---------- end session & recap ----------
+async function endSession(){
+  if(state==='busy')return;
+  if(turns<2){newChat();return}
+  speechSynthesis.cancel();
+  openSheet('sEnd');$('#recap').innerHTML='<p class="spin">Daan is writing your recap…</p>';
+  const transcript=history.map(m=>(m.role==='user'?'Nicolas: ':'Daan: ')+m.content).join('\n');
+  const prompt=`You are Daan, Nicolas's Dutch friend and tutor. Write a concise recap of this practice session for Nicolas, in plain English (Dutch words and phrases in Dutch). No generic praise, no long report.
+His level before: ${LV[P.level]||LV.A0}. Corrections given this session: ${list(given,10)}. Known recurring mistakes: ${list(P.mistakes.map(m=>m.key),10)}. Already mastered: ${list(P.mastered,20)}.
+Transcript:
+${transcript}
+
+JSON only:
+{"new":["new Dutch words or expressions he met, with meaning"],"corrections":["important mistakes and recurring patterns, with the right form"],"can_do":["what he expressed on his own, without help"],"improve":["honest critique of Daan's own teaching this session: repetition, too much praise, explanations above his level, missed instructions, wrong pronunciation tips; empty if none"],"next":"one concrete priority for next session","level":"A0|A1|A2|B1|B2|C1, his level judged from what he actually produced","topics":["1 to 3 short topic labels of this chat"],"can_do_keys":["short labels of constructions he can now produce, to remember"]}
+Keep each list to 4 items at most.`;
+  try{
+    const r=await llm([{role:'user',content:prompt}],2500);
+    if(LV[r.level])P.level=r.level;
+    if(r.next)P.focus=clip(r.next,200);
+    (r.topics||[]).forEach(t=>pushUniq(P.topics,t,8));
+    (r.can_do_keys||[]).forEach(t=>pushUniq(P.mastered,t,40));
+    save();
+    const box=$('#recap');box.innerHTML='';
+    const sec=(title,items)=>{items=(Array.isArray(items)?items:[items]).filter(Boolean);if(!items.length)return;const h=document.createElement('h3');h.textContent=title;const ul=document.createElement('ul');items.forEach(i=>{const li=document.createElement('li');li.textContent=i;ul.appendChild(li)});box.append(h,ul)};
+    sec('New words and expressions',r.new);sec('Corrections',r.corrections);sec('What you can now say on your own',r.can_do);sec('How Daan can teach better',r.improve);sec('Next time',r.next);
+    const p=document.createElement('p');p.textContent='Level: '+(LV[P.level]||P.level);box.appendChild(p);
+  }catch(e){$('#recap').textContent=e.message||String(e)}
+}
+function newChat(){speechSynthesis.cancel();history=[];given=[];turns=0;welcome();setState('idle','Tap to talk');$('#sEnd').classList.remove('on')}
+$('#bEnd').onclick=endSession;
+$('#bNew').onclick=newChat;
+
+// ---------- memory sheet ----------
+function renderMem(){
+  const l=$('#mlist');l.innerHTML='';
+  const row=(title,sub,del)=>{const d=document.createElement('div');d.className='mk';const t=document.createElement('div');const s=document.createElement('strong');s.textContent=title;t.appendChild(s);(Array.isArray(sub)?sub:[sub]).filter(Boolean).forEach(x=>{const e=document.createElement('small');e.textContent=x;t.appendChild(e)});d.appendChild(t);if(del){const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Delete');x.onclick=()=>{del();save();renderMem()};d.appendChild(x)}l.appendChild(d)};
+  const head=t=>{const h=document.createElement('div');h.className='sec';h.textContent=t;l.appendChild(h)};
+  head('Level and focus');row(LV[P.level]||P.level,P.focus?'Next: '+P.focus:'',P.focus?()=>{P.focus=''}:null);
+  const group=(t,arr,fmt)=>{if(!arr.length)return;head(t);arr.forEach((v,i)=>{const f=fmt?fmt(v):[v];row(f[0],f.slice(1),()=>arr.splice(i,1))})};
+  group('Recurring mistakes',P.mistakes,m=>[m.key+' ('+m.n+'×)',m.ex,m.why]);
+  group('Things you’ve mastered',P.mastered);
+  group('About you',P.facts);
+  group('Daan’s own life',P.daan);
+  group('Recent topics',P.topics);
+}
+$('#mClear').onclick=()=>{const b=$('#mClear');if(b.dataset.sure){P=blank();save();renderMem();delete b.dataset.sure;b.textContent='Delete everything'}else{b.dataset.sure=1;b.textContent='Tap again to delete everything'}};
 
 // ---------- sheets & settings ----------
-function openSheet(id){if(id==='sMist')renderMistakes();if(id==='sSet'){$('#key').value=S.key;$('#lvl').value=S.lvl;$('#rate').value=S.rate;loadVoices()}$('#'+id).classList.add('on')}
+function openSheet(id){if(id==='sMem')renderMem();if(id==='sSet'){$('#key').value=S.key;$('#lvl').value=P.level;$('#rate').value=S.rate;loadVoices()}$('#'+id).classList.add('on')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   const sh=b.closest('.sheet');
-  if(sh.id==='sSet'){S.key=$('#key').value.trim();S.lvl=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
-    store.set('pm_key',S.key);store.set('pm_lvl',S.lvl);store.set('pm_rate',S.rate);store.set('pm_voice',S.voice)}
+  if(sh.id==='sSet'){S.key=$('#key').value.trim();P.level=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
+    store.set('pm_key',S.key);store.set('pm_rate',S.rate);store.set('pm_voice',S.voice);save()}
   sh.classList.remove('on');
 });
 $('#bSet').onclick=()=>openSheet('sSet');
-$('#bMist').onclick=()=>openSheet('sMist');
-$('#bNew').onclick=()=>{speechSynthesis.cancel();history=[];fixedKeys=[];turns=0;fixes=0;log.innerHTML='<div class="empty" id="hint"><div class="av">D</div><h2>Hoi, ik ben Daan!</h2><p>New chat. Tap the orange button and say something in Dutch.</p></div>';setState('idle','Tap to talk')};
+$('#bMem').onclick=()=>openSheet('sMem');
+welcome();
 if(!S.key)openSheet('sSet');
 }
 </script>
