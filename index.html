@@ -146,7 +146,7 @@ a{color:var(--or);font-weight:800}
     <select id="voice"></select>
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 9</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 10</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -186,11 +186,11 @@ const LV={A0:'Absolute beginner',A1:'Beginner (A1)',A2:'Elementary (A2)',B1:'Int
 let voices=[];
 function loadVoices(){
   const q=v=>/premium/i.test(v.voiceURI+v.name)?2:/enhanced|verbeterd/i.test(v.voiceURI+v.name)?1:0;
-  voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)).sort((a,b)=>q(b)-q(a)||(b.lang==='nl-NL')-(a.lang==='nl-NL'));
+  voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)).filter((v,i,all)=>all.findIndex(w=>w.name===v.name&&w.lang===v.lang)===i).sort((a,b)=>q(b)-q(a)||(b.lang==='nl-NL')-(a.lang==='nl-NL'));
   const sel=$('#voice');sel.innerHTML='';
   const seen={};
   voices.forEach(v=>{seen[v.name]=(seen[v.name]||0)+1;v._id=v.name+'#'+seen[v.name]});
-  voices.forEach(v=>{const o=document.createElement('option');o.value=v._id;const dup=seen[v.name]>1;o.textContent=v.name+(dup?' '+v._id.split('#')[1]:'')+(q(v)===2&&!/premium/i.test(v.name)?' (Premium)':q(v)===1&&!/enhanced|verbeterd/i.test(v.name)?' (Enhanced)':'')+', '+v.lang;sel.appendChild(o)});
+  voices.forEach(v=>{const o=document.createElement('option');o.value=v._id;const dup=seen[v.name]>1;o.textContent=v.name+(q(v)===2&&!/premium/i.test(v.name)?' (Premium)':q(v)===1&&!/enhanced|verbeterd/i.test(v.name)?' (Enhanced)':'')+', '+v.lang;sel.appendChild(o)});
   if(!voices.some(v=>v._id===S.voice)){const x=voices.find(v=>/xander/i.test(v.name)&&q(v))||voices.find(v=>q(v))||voices.find(v=>/xander/i.test(v.name))||voices.find(v=>v.lang==='nl-NL')||voices[0];if(x)S.voice=x._id}
   sel.value=S.voice;
   const vh=$('#vhint');if(vh)vh.textContent=voices.length?voices.length+' Dutch voices found on this phone.':'No Dutch voice found on this phone.';
@@ -430,7 +430,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='9';
+const APPV='10';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
