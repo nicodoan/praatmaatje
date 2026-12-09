@@ -134,11 +134,12 @@ a{color:var(--or);font-weight:800}
     <select id="lvl"><option value="A0">Absolute beginner</option><option value="A1">Beginner (A1)</option><option value="A2">Elementary (A2)</option><option value="B1">Intermediate (B1)</option><option value="B2">Upper intermediate (B2)</option><option value="C1">Advanced (C1)</option></select>
     <p>Daan updates this himself after each recap, based on how you actually speak.</p>
     <label for="rate">Speaking speed</label>
-    <select id="rate"><option value="0.8">Slow</option><option value="0.9">A bit slow</option><option value="1">Normal</option></select>
+    <select id="rate"><option value="0.55">Very slow</option><option value="0.7">Slow</option><option value="0.85">A bit slow</option><option value="1">Normal</option></select>
     <label for="voice">Voice</label>
     <select id="voice"></select>
     <p class="vhint"><span id="vhint"></span> For a better one: iPhone Settings › Accessibility › Spoken Content › Voices › Dutch, download Xander (Enhanced), then fully close and reopen this app. If it still isn’t listed, Safari is hiding it from web apps.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 7</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -164,7 +165,7 @@ a{color:var(--or);font-weight:800}
 {
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={key:store.get('pm_key',''),rate:store.get('pm_rate','0.9'),voice:store.get('pm_voice','')};
+const S={key:store.get('pm_key',''),rate:store.get('pm_rate','0.85'),voice:store.get('pm_voice','')};
 const blank=()=>({level:'A0',focus:'',mistakes:[],mastered:[],facts:[],daan:[],topics:[]});
 let P=Object.assign(blank(),store.get('pm_profile',{}));
 if(!store.get('pm_profile',null)){const old=store.get('pm_mistakes',[]);if(old.length)P.mistakes=old;const ol=store.get('pm_lvl','');if(ol)P.level=ol}
@@ -187,7 +188,7 @@ function loadVoices(){
   sel.value=S.voice;
   const vh=$('#vhint');if(vh)vh.textContent=voices.length?voices.length+' Dutch voices found on this phone.':'No Dutch voice found on this phone.';
 }
-if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;$('#voice').onchange=()=>{S.voice=$('#voice').value;store.set('pm_voice',S.voice)}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;$('#voice').onchange=()=>{S.voice=$('#voice').value;store.set('pm_voice',S.voice)};$('#rate').onchange=()=>{S.rate=$('#rate').value;store.set('pm_rate',S.rate)}}
 function speak(t){
   if(!('speechSynthesis' in window)||!t)return;
   speechSynthesis.cancel();
@@ -396,7 +397,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='6';
+const APPV='7';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
