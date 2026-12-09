@@ -10,77 +10,114 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17181c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fff7ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15172a" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf6ef,#17181c);--card:light-dark(#fff,#23252b);--ink:light-dark(#1d1b19,#f1ede7);--mute:light-dark(#6f6a63,#a29d96);--line:light-dark(#e8e0d5,#34363d);--or:#ff6a13;--me:light-dark(#21468b,#3d64b5);--fix:light-dark(#fff1e6,#3a2a1f);--fixink:light-dark(#8a3a07,#ffc8a3)}
+/* VOICE: a friendly chat with a Dutch friend, warm and playful but tidy
+   IDEA: a cosy evening chat app, Amsterdam canal houses at dusk behind the conversation
+   PICTURE: Daan's drawn face, canal-house skyline along the bottom, bubbly mic
+   COLOUR and TYPE: Dutch orange + soft peach, Delft blue for you; Nunito rounded
+   LAYOUT: header, chat, floating mic over a skyline */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff7ef,#15172a);--bg2:light-dark(#ffe9d6,#232647);
+--card:light-dark(#ffffff,#262a4a);--ink:light-dark(#2a1d14,#f6efe8);--mute:light-dark(#8a7766,#aeb0cf);
+--line:light-dark(#f3dfcc,#33375e);--or:#ff6a13;--or2:#ff9a52;
+--me1:light-dark(#2f5fc4,#4a74d6);--me2:light-dark(#21468b,#2f4f9e);
+--fix:light-dark(#fff4c7,#3b3520);--fixink:light-dark(#7a5a00,#ffe08a);
+--house:light-dark(#ffd9b8,#1e2140);--house2:light-dark(#ffcfa6,#262a50);--win:light-dark(#fff3c4,#ffd36b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
-header{display:flex;align-items:center;gap:2px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
-.sheet header h1{margin-right:auto}
-header h1{font-size:20px;margin:0 auto 0 4px;font-weight:700;letter-spacing:-.01em}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,var(--bg2),var(--bg) 60%);color:var(--ink);font:17px/1.45 Nunito,-apple-system,system-ui,sans-serif;font-weight:500;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:2px;padding:calc(env(safe-area-inset-top) + 8px) 8px 10px 14px;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:relative;z-index:2}
+header h1{font-size:22px;margin:0 auto 0 4px;font-weight:900}
 .who{display:flex;align-items:center;gap:10px;margin-right:auto}
-.av{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff8a3d,#ff6a13);color:#fff;display:grid;place-items:center;object-fit:cover;box-shadow:0 2px 8px rgba(255,106,19,.3)}
-.who b{display:block;font-size:18px;line-height:1.1}
-.who small{color:var(--mute);font-size:13px}
-.empty{margin:auto;text-align:center;color:var(--mute);padding:0 20px}
-.empty .av{width:76px;height:76px;font-size:32px;margin:0 auto 14px}
-.empty h2{color:var(--ink);font-size:24px;margin:0 0 6px}
-.empty p{margin:0;font-size:16px}
-.ib{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 10px;border-radius:12px;min-height:44px}
+.av{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--card),0 3px 10px rgba(255,106,19,.35);transition:box-shadow .3s}
+.who b{display:block;font-size:19px;line-height:1.1;font-weight:900}
+.who small{color:var(--mute);font-size:13px;font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fbf6f;margin-right:5px;vertical-align:1px}
+body.talking .who .av{animation:talk .9s ease-in-out infinite}
+@keyframes talk{50%{box-shadow:0 0 0 3px var(--card),0 0 0 9px rgba(255,106,19,.35)}}
+.ib{border:0;background:none;color:var(--ink);font-size:15px;font-weight:800;padding:10px 11px;border-radius:14px;min-height:44px}
 .ib:active{background:var(--line)}
-main{flex:1;overflow-y:auto;padding:16px 14px 24px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
-.msg{max-width:86%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}
-.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
-.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
-.tr{display:block;color:var(--mute);font-size:15px;margin-top:6px}
-.tools{display:flex;gap:4px;margin-top:4px}
-.tools button{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;padding:6px 8px;border-radius:8px}
-.fix{align-self:flex-end;max-width:86%;background:var(--fix);color:var(--fixink);border-radius:14px;padding:10px 14px;font-size:15px}
-.fix b{display:block;font-size:17px;color:var(--ink);font-weight:600;margin:2px 0 4px}
-.fix s{opacity:.75}
-.hint{color:var(--mute);text-align:center;margin:auto 10px;font-size:16px}
-.err{align-self:center;color:#c0392b;font-size:15px;text-align:center}
-footer{padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;align-items:center;gap:8px;border-top:1px solid var(--line)}
-#mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--or);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(255,106,19,.35);transition:transform .15s}
-#mic svg{width:36px;height:36px}
-#mic.rec{background:#d62828;animation:pulse 1.2s infinite}
-#mic.busy{opacity:.55}
-@keyframes pulse{50%{transform:scale(1.08)}}
-@media (prefers-reduced-motion:reduce){#mic.rec{animation:none}}
-#status{color:var(--mute);font-size:15px;min-height:22px}
+.ib svg{width:22px;height:22px;display:block}
+main{flex:1;overflow-y:auto;padding:18px 14px 130px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;position:relative;z-index:1}
+.empty{margin:auto;text-align:center;color:var(--mute);padding:0 24px;animation:pop .5s ease-out}
+.empty .big{position:relative;width:120px;margin:0 auto 18px}
+.empty .big .av{width:120px;height:120px;box-shadow:0 0 0 6px var(--card),0 10px 30px rgba(255,106,19,.35)}
+.empty .wave{position:absolute;right:-26px;top:-4px;background:var(--card);color:var(--ink);font-weight:900;padding:6px 12px;border-radius:16px 16px 16px 4px;box-shadow:0 4px 14px rgba(0,0,0,.08);animation:bob 2.4s ease-in-out infinite}
+.empty h2{color:var(--ink);font-size:28px;font-weight:900;margin:0 0 6px}
+.empty p{margin:0 auto;font-size:16px;max-width:300px}
+.empty .try{display:inline-block;margin-top:16px;background:var(--card);border:1.5px dashed var(--or2);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px}
+@keyframes bob{50%{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.row{display:flex;gap:8px;align-items:flex-end;align-self:flex-start;max-width:90%;animation:pop .3s ease-out}
+.row .av{width:30px;height:30px;box-shadow:0 0 0 2px var(--card)}
+.msg{padding:11px 15px;border-radius:22px;white-space:pre-wrap;word-wrap:break-word;animation:pop .3s ease-out}
+.bot{background:var(--card);border-bottom-left-radius:6px;box-shadow:0 2px 10px rgba(120,60,10,.08)}
+.me{align-self:flex-end;max-width:84%;background:linear-gradient(135deg,var(--me1),var(--me2));color:#fff;border-bottom-right-radius:6px;box-shadow:0 3px 12px rgba(33,70,139,.25)}
+.tr{display:block;color:var(--mute);font-size:15px;margin-top:6px;font-style:italic}
+.note{display:block;font-size:15px;color:var(--mute);background:var(--bg);border-radius:12px;padding:8px 10px;margin-top:8px}
+.tools{display:flex;gap:2px;margin:4px -6px -4px}
+.tools button{border:0;background:none;color:var(--or);font-size:14px;font-weight:800;padding:6px 8px;border-radius:10px;display:flex;align-items:center;gap:4px}
+.tools svg{width:16px;height:16px}
+.fix{align-self:flex-end;max-width:84%;background:var(--fix);color:var(--fixink);border-radius:18px;padding:10px 14px;font-size:15px;animation:pop .3s ease-out;cursor:pointer}
+.fix .tag{display:inline-block;background:#ffc93c;color:#5a3e00;font-weight:900;font-size:12px;border-radius:999px;padding:2px 9px;margin-bottom:4px}
+.fix b{display:block;font-size:17px;color:var(--ink);font-weight:800;margin:2px 0 4px}
+.typing{display:flex;gap:5px;padding:16px 16px}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--or2);animation:dots 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dots{30%{transform:translateY(-6px);opacity:1}0%,60%,100%{opacity:.4}}
+.err{align-self:center;color:#d0402b;font-size:15px;text-align:center;font-weight:700}
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;pointer-events:none}
+footer>*{pointer-events:auto}
+.sky{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:0;pointer-events:none}
+.sky svg{width:100%;height:100%;display:block}
+#mic{position:relative;width:82px;height:82px;border-radius:50%;border:0;background:linear-gradient(145deg,var(--or2),var(--or));color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(255,106,19,.45),inset 0 -4px 0 rgba(0,0,0,.08),0 0 0 6px color-mix(in srgb,var(--bg) 70%,transparent);transition:transform .15s}
+#mic:active{transform:scale(.94)}
+#mic svg{width:34px;height:34px}
+#mic.rec{background:linear-gradient(145deg,#ff6b6b,#e03131)}
+#mic.rec::before,#mic.rec::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #ff6b6b;animation:ring 1.6s ease-out infinite}
+#mic.rec::after{animation-delay:.8s}
+@keyframes ring{to{transform:scale(1.7);opacity:0}}
+#mic.busy{opacity:.6}
+#status{color:var(--ink);font-size:14px;font-weight:800;min-height:20px;background:color-mix(in srgb,var(--bg) 75%,transparent);padding:2px 12px;border-radius:999px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
-.sheet.on{display:flex}
+.sheet.on{display:flex;animation:pop .25s ease-out}
 .sheet .body{flex:1;overflow-y:auto;padding:16px 18px calc(env(safe-area-inset-bottom) + 24px)}
-.sheet h2{font-size:22px;margin:8px 0 6px}
 .sheet p{color:var(--mute);margin:6px 0 14px}
-label{display:block;font-weight:600;margin:18px 0 6px}
-input[type=password],input[type=text],select{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.btn{display:block;width:100%;margin-top:18px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;background:var(--or);color:#fff;min-height:48px}
-.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.mk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;gap:10px;align-items:flex-start}
+label{display:block;font-weight:900;margin:18px 0 6px}
+input[type=password],input[type=text],select{width:100%;font:inherit;font-size:16px;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--or) 40%,transparent);border-color:var(--or)}
+.btn{display:block;width:100%;margin-top:20px;border:0;border-radius:16px;padding:14px;font-size:17px;font-weight:900;background:linear-gradient(145deg,var(--or2),var(--or));color:#fff;min-height:50px;box-shadow:0 6px 16px rgba(255,106,19,.3)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.mk{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;display:flex;gap:10px;align-items:flex-start;box-shadow:0 2px 10px rgba(120,60,10,.06)}
 .mk div{flex:1}
-.mk strong{display:block}
+.mk strong{display:block;font-weight:800}
 .mk small{color:var(--mute);display:block;margin-top:4px;font-size:14px}
 .mk button{border:0;background:none;color:var(--mute);font-size:22px;padding:2px 8px;min-height:40px}
-a{color:var(--or)}
-.note{display:block;font-size:15px;color:var(--mute);border-left:3px solid var(--or);padding-left:10px;margin-top:8px}
-.mk em{font-style:normal;color:var(--mute);font-size:14px}
-.sec{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 4px;text-transform:none}
-.rc h3{font-size:17px;margin:20px 0 6px}
+a{color:var(--or);font-weight:800}
+.sec{font-size:14px;font-weight:900;color:var(--or);margin:24px 0 4px}
+.rc h3{font-size:18px;font-weight:900;margin:22px 0 6px}
 .rc ul{margin:0;padding-left:20px}
-.rc li{margin:4px 0}
-.spin{color:var(--mute);text-align:center;margin-top:40px}
+.rc li{margin:5px 0}
+.spin{color:var(--mute);text-align:center;margin-top:40px;font-weight:700}
+.vhint{font-size:14px}
 </style>
+
 </head>
 <body>
 <header>
-  <div class="who"><img class="av" src="avatar.svg" alt="Daan"><div><b>Daan</b><small id="sub">je praatmaatje</small></div></div>
+  <div class="who"><img class="av" src="avatar.svg" alt="Daan"><div><b>Daan</b><small id="sub"><span class="dot"></span>je praatmaatje</small></div></div>
   <button class="ib" id="bEnd">End</button>
-  <button class="ib" id="bMem">Memory</button>
-  <button class="ib" id="bSet" aria-label="Settings">⚙︎</button>
+  <button class="ib" id="bMem" aria-label="Memory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3z" opacity="0"/><path d="M4 19.5V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2zm0 0A2 2 0 0 0 6 22h12v-4M8 7h6M8 11h4"/></svg></button>
+  <button class="ib" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
 </header>
+<div class="sky" aria-hidden="true"><svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice"><g fill="var(--house2)"><path d="M0 120V70l14-14 14 14v50zM60 120V60l10-12 10 12v60zM118 120V66l16-18 16 18v54zM196 120V58l12-14 12 14v62zM262 120V64l14-16 14 16v56zM330 120V60l12-12 12 12v60z"/></g><g fill="var(--house)"><path d="M26 120V78h4l4-10 4 10h4v42zM78 120V72l12-16 12 16v48zM148 120V80l10-14 10 14v40zM226 120V74l14-18 14 18v46zM290 120V82l10-12 10 12v38zM356 120V72l14-16 14 16v48z"/></g><g fill="var(--win)" opacity=".8"><rect x="84" y="80" width="5" height="7" rx="1"/><rect x="93" y="80" width="5" height="7" rx="1"/><rect x="232" y="84" width="5" height="7" rx="1"/><rect x="242" y="84" width="5" height="7" rx="1"/><rect x="362" y="82" width="5" height="7" rx="1"/><rect x="153" y="90" width="5" height="6" rx="1"/><rect x="31" y="88" width="5" height="6" rx="1"/><rect x="296" y="90" width="5" height="6" rx="1"/></g></svg></div>
 <main id="log"></main>
 <footer>
   <button id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
@@ -100,6 +137,8 @@ a{color:var(--or)}
     <select id="rate"><option value="0.8">Slow</option><option value="0.9">A bit slow</option><option value="1">Normal</option></select>
     <label for="voice">Voice</label>
     <select id="voice"></select>
+    <p class="vhint"><span id="vhint"></span> For a better one: iPhone Settings › Accessibility › Spoken Content › Voices › Dutch, download Xander (Enhanced), then fully close and reopen this app. If it still isn’t listed, Safari is hiding it from web apps.</p>
+    <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -138,37 +177,44 @@ const LV={A0:'Absolute beginner',A1:'Beginner (A1)',A2:'Elementary (A2)',B1:'Int
 // ---------- voices ----------
 let voices=[];
 function loadVoices(){
-  voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang));
+  const q=v=>/premium/i.test(v.voiceURI+v.name)?2:/enhanced|verbeterd/i.test(v.voiceURI+v.name)?1:0;
+  voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)).sort((a,b)=>q(b)-q(a)||(b.lang==='nl-NL')-(a.lang==='nl-NL'));
   const sel=$('#voice');sel.innerHTML='';
-  voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
-  if(!S.voice){const x=voices.find(v=>/xander/i.test(v.name))||voices.find(v=>v.lang==='nl-NL')||voices[0];if(x)S.voice=x.name}
+  voices.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=v.name+(q(v)===2&&!/premium/i.test(v.name)?' (Premium)':q(v)===1&&!/enhanced|verbeterd/i.test(v.name)?' (Enhanced)':'')+', '+v.lang;sel.appendChild(o)});
+  if(!voices.some(v=>v.voiceURI===S.voice)){const x=voices.find(v=>/xander/i.test(v.name)&&q(v))||voices.find(v=>q(v))||voices.find(v=>/xander/i.test(v.name))||voices.find(v=>v.lang==='nl-NL')||voices[0];if(x)S.voice=x.voiceURI}
   sel.value=S.voice;
+  const vh=$('#vhint');if(vh)vh.textContent=voices.length?voices.length+' Dutch voices found on this phone.':'No Dutch voice found on this phone.';
 }
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function speak(t){
   if(!('speechSynthesis' in window)||!t)return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);
-  const v=voices.find(v=>v.name===S.voice); if(v)u.voice=v;
+  const v=voices.find(v=>v.voiceURI===S.voice)||voices.find(v=>v.name===S.voice); if(v)u.voice=v;
+  u.onstart=()=>document.body.classList.add('talking');u.onend=u.onerror=()=>document.body.classList.remove('talking');
   u.lang=v?v.lang:'nl-NL'; u.rate=parseFloat(S.rate)||1;
   speechSynthesis.speak(u);
 }
 
 // ---------- chat UI ----------
-function welcome(){log.innerHTML='<div class="empty" id="hint"><img class="av" src="avatar.svg" alt="Daan"><h2>Hoi, ik ben Daan!</h2><p>Tap the orange button and say something in Dutch. Tap again when you’ve finished.</p></div>'}
+function welcome(){log.innerHTML='<div class="empty" id="hint"><div class="big"><img class="av" src="avatar.svg" alt=""><span class="wave">Hoi!</span></div><h2>Hoi, ik ben Daan!</h2><p>Tap the orange button, say something in Dutch, and tap again when you’re done.</p><span class="try">Try: “Hoi Daan, hoe gaat het?”</span></div>'}
 function add(cls,text){const h=$('#hint');if(h)h.remove();const d=document.createElement('div');d.className=cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function setState(s,msg){state=s;mic.className=s==='rec'?'rec':s==='busy'?'busy':'';status.textContent=msg}
+const SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 4V6L7 10zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
 function botMsg(r){
-  const d=add('msg bot',r.reply);
+  const row=add('row','');const im=document.createElement('img');im.className='av';im.src='avatar.svg';im.alt='';
+  const d=document.createElement('div');d.className='msg bot';d.textContent=r.reply;row.append(im,d);
   if(r.note){const n=document.createElement('span');n.className='note';n.textContent=r.note;d.appendChild(n)}
   const tr=document.createElement('span');tr.className='tr';tr.textContent=r.translation||'';tr.hidden=true;d.appendChild(tr);
   const t=document.createElement('div');t.className='tools';
-  const b1=document.createElement('button');b1.textContent='🔊 Again';b1.onclick=()=>speak(r.reply);
+  const b1=document.createElement('button');b1.innerHTML=SPK+'Again';b1.onclick=()=>speak(r.reply);
   const b2=document.createElement('button');b2.textContent='Translate';b2.onclick=()=>{tr.hidden=!tr.hidden;log.scrollTop=log.scrollHeight};
   t.append(b1);if(r.translation)t.append(b2);d.appendChild(t);log.scrollTop=log.scrollHeight;
 }
+let typingEl=null;
+function typing(on){if(typingEl){typingEl.remove();typingEl=null}if(!on)return;typingEl=add('row','');const im=document.createElement('img');im.className='av';im.src='avatar.svg';im.alt='';const d=document.createElement('div');d.className='msg bot typing';d.innerHTML='<i></i><i></i><i></i>';typingEl.append(im,d);log.scrollTop=log.scrollHeight}
 function fixMsg(c){
-  const d=add('fix','');d.append('Better: ');
+  const d=add('fix','');const tg=document.createElement('span');tg.className='tag';tg.textContent='Tip, tap to hear';d.appendChild(tg);
   const b=document.createElement('b');b.textContent=c.better;d.appendChild(b);
   if(c.why)d.append(c.why);
   d.onclick=()=>speak(c.better);
@@ -202,7 +248,8 @@ async function onAudio(){
     if(!text){setState('idle','I didn’t hear anything. Tap to talk');return}
     add('msg me',text);
     history.push({role:'user',content:text});turns++;
-    const r=await chat();
+    typing(true);
+    let r;try{r=await chat()}finally{typing(false)}
     history.push({role:'assistant',content:r.reply});
     (Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better).slice(0,3).forEach(c=>{fixMsg(c);learnMistake(c)});
     learn(r);
@@ -247,7 +294,7 @@ function sys(){
   return `You are Daan, 27, Dutch: born and raised in Rotterdam (family and friends still there, you visit), now living in Amsterdam. Master's in Finance, works in investment banking. Tall, blond, sporty: gym, running, hiking, nature. Plays piano. Loves finding new restaurants and bars; busy social life. Smart and curious, confident but not arrogant, witty, a bit sarcastic, warm. You have your own opinions: disagree, tease, challenge him when it fits. No over-enthusiasm, no generic compliments or fake encouragement.
 Nicolas is French, recently moved to Amsterdam and is your new colleague. You know him mostly from work and are becoming friends; you help him settle in. Be curious about his work, ambitions, weekends, hobbies, life in Amsterdam, plans and opinions, but keep it two-way: share your own stories, plans and views; it is not all about him. Sometimes start a new or unexpected topic, suggest places and things to do in the Netherlands, avoid textbook questions. You are a friend first; he happens to learn Dutch with you. Most chats are just chats, not lessons. Keep your own life consistent with what you said before. Never pretend to remember things not listed below.
 
-Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from speech recognition: ignore punctuation, capitals and obvious transcription glitches.
+Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from voice transcription: NEVER correct or mention punctuation, commas, full stops, capitals or spelling, and ignore obvious transcription glitches. Only correct what can be heard: grammar, word order, word choice, verb forms, de/het.
 
 Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly and give the natural Dutch. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: give the natural Dutch in "note" with a short explanation, ask him in your reply to try saying it, then carry on. Never make him feel embarrassed.
 
@@ -293,7 +340,7 @@ async function endSession(){
   speechSynthesis.cancel();
   openSheet('sEnd');$('#recap').innerHTML='<p class="spin">Daan is writing your recap…</p>';
   const transcript=history.map(m=>(m.role==='user'?'Nicolas: ':'Daan: ')+m.content).join('\n');
-  const prompt=`You are Daan, Nicolas's Dutch friend and tutor. Write a concise recap of this practice session for Nicolas, in plain English (Dutch words and phrases in Dutch). No generic praise, no long report.
+  const prompt=`You are Daan, Nicolas's Dutch friend and tutor. Write a concise recap of this practice session for Nicolas (his words were voice-transcribed: never mention punctuation, capitals or spelling), in plain English (Dutch words and phrases in Dutch). No generic praise, no long report.
 His level before: ${LV[P.level]||LV.A0}. Corrections given this session: ${list(given,10)}. Known recurring mistakes: ${list(P.mistakes.map(m=>m.key),10)}. Already mastered: ${list(P.mastered,20)}.
 Transcript:
 ${transcript}
@@ -342,6 +389,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   sh.classList.remove('on');
 });
 $('#bSet').onclick=()=>openSheet('sSet');
+$('#vtest').onclick=()=>{S.voice=$('#voice').value||S.voice;S.rate=$('#rate').value;speak('Hoi! Ik ben Daan. Zullen we vanavond iets gaan drinken?')};
 $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
