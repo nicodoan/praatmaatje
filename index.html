@@ -139,7 +139,7 @@ a{color:var(--or);font-weight:800}
     <select id="voice"></select>
     <p class="vhint"><span id="vhint"></span> For a better one: iPhone Settings › Accessibility › Spoken Content › Voices › Dutch, download Xander (Enhanced), then fully close and reopen this app. If it still isn’t listed, Safari is hiding it from web apps.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 7</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 8</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -384,7 +384,7 @@ function renderMem(){
 $('#mClear').onclick=()=>{const b=$('#mClear');if(b.dataset.sure){P=blank();save();renderMem();delete b.dataset.sure;b.textContent='Delete everything'}else{b.dataset.sure=1;b.textContent='Tap again to delete everything'}};
 
 // ---------- sheets & settings ----------
-function openSheet(id){if(id==='sMem')renderMem();if(id==='sSet'){$('#key').value=S.key;$('#lvl').value=P.level;$('#rate').value=S.rate;loadVoices()}$('#'+id).classList.add('on')}
+function openSheet(id){if(id==='sMem')renderMem();if(id==='sSet'){$('#key').value=S.key;$('#lvl').value=P.level;$('#rate').value=S.rate;if(!$('#rate').value){S.rate='0.85';$('#rate').value=S.rate};loadVoices()}$('#'+id).classList.add('on')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   const sh=b.closest('.sheet');
   if(sh.id==='sSet'){S.key=$('#key').value.trim();P.level=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
@@ -397,7 +397,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='7';
+const APPV='8';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
