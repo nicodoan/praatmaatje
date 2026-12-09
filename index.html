@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daan</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181c" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ef,#17181c);--card:light-dark(#fff,#23252b);--ink:light-dark(#1d1b19,#f1ede7);--mute:light-dark(#6f6a63,#a29d96);--line:light-dark(#e8e0d5,#34363d);--or:#ff6a13;--me:light-dark(#21468b,#3d64b5);--fix:light-dark(#fff1e6,#3a2a1f);--fixink:light-dark(#8a3a07,#ffc8a3)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;gap:2px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.sheet header h1{margin-right:auto}
+header h1{font-size:20px;margin:0 auto 0 4px;font-weight:700;letter-spacing:-.01em}
+.who{display:flex;align-items:center;gap:10px;margin-right:auto}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff8a3d,#ff6a13);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;box-shadow:0 2px 8px rgba(255,106,19,.3)}
+.who b{display:block;font-size:18px;line-height:1.1}
+.who small{color:var(--mute);font-size:13px}
+.empty{margin:auto;text-align:center;color:var(--mute);padding:0 20px}
+.empty .av{width:76px;height:76px;font-size:32px;margin:0 auto 14px}
+.empty h2{color:var(--ink);font-size:24px;margin:0 0 6px}
+.empty p{margin:0;font-size:16px}
+.ib{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 10px;border-radius:12px;min-height:44px}
+.ib:active{background:var(--line)}
+main{flex:1;overflow-y:auto;padding:16px 14px 24px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.msg{max-width:86%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}
+.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.tr{display:block;color:var(--mute);font-size:15px;margin-top:6px}
+.tools{display:flex;gap:4px;margin-top:4px}
+.tools button{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;padding:6px 8px;border-radius:8px}
+.fix{align-self:flex-end;max-width:86%;background:var(--fix);color:var(--fixink);border-radius:14px;padding:10px 14px;font-size:15px}
+.fix b{display:block;font-size:17px;color:var(--ink);font-weight:600;margin:2px 0 4px}
+.fix s{opacity:.75}
+.hint{color:var(--mute);text-align:center;margin:auto 10px;font-size:16px}
+.err{align-self:center;color:#c0392b;font-size:15px;text-align:center}
+footer{padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;align-items:center;gap:8px;border-top:1px solid var(--line)}
+#mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--or);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(255,106,19,.35);transition:transform .15s}
+#mic svg{width:36px;height:36px}
+#mic.rec{background:#d62828;animation:pulse 1.2s infinite}
+#mic.busy{opacity:.55}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){#mic.rec{animation:none}}
+#status{color:var(--mute);font-size:15px;min-height:22px}
+.sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
+.sheet.on{display:flex}
+.sheet .body{flex:1;overflow-y:auto;padding:16px 18px calc(env(safe-area-inset-bottom) + 24px)}
+.sheet h2{font-size:22px;margin:8px 0 6px}
+.sheet p{color:var(--mute);margin:6px 0 14px}
+label{display:block;font-weight:600;margin:18px 0 6px}
+input[type=password],input[type=text],select{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn{display:block;width:100%;margin-top:18px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;background:var(--or);color:#fff;min-height:48px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.mk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;gap:10px;align-items:flex-start}
+.mk div{flex:1}
+.mk strong{display:block}
+.mk small{color:var(--mute);display:block;margin-top:4px;font-size:14px}
+.mk button{border:0;background:none;color:var(--mute);font-size:22px;padding:2px 8px;min-height:40px}
+a{color:var(--or)}
+</style>
+</head>
+<body>
+<header>
+  <div class="who"><div class="av">D</div><div><b>Daan</b><small id="sub">je praatmaatje</small></div></div>
+  <button class="ib" id="bNew">New</button>
+  <button class="ib" id="bMist">Mistakes</button>
+  <button class="ib" id="bSet" aria-label="Settings">⚙︎</button>
+</header>
+<main id="log"><div class="empty" id="hint"><div class="av">D</div><h2>Hoi, ik ben Daan!</h2><p>Tap the orange button and say something in Dutch. Tap again when you’ve finished.</p></div></main>
+<footer>
+  <button id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
+  <div id="status">Tap to talk</div>
+</footer>
+
+<section class="sheet" id="sSet">
+  <header><h1>Settings</h1><button class="ib" data-close>Done</button></header>
+  <div class="body">
+    <label for="key">Groq key</label>
+    <input id="key" type="password" placeholder="gsk_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p>Stored only on this phone. Get one free at <a href="https://console.groq.com/keys">console.groq.com/keys</a>.</p>
+    <label for="lvl">My level</label>
+    <select id="lvl"><option value="A1">Beginner (A1)</option><option value="A2">Elementary (A2)</option><option value="B1">Intermediate (B1)</option><option value="B2">Upper intermediate (B2)</option></select>
+    <label for="rate">Speaking speed</label>
+    <select id="rate"><option value="0.8">Slow</option><option value="0.9">A bit slow</option><option value="1">Normal</option></select>
+    <label for="voice">Voice</label>
+    <select id="voice"></select>
+    <button class="btn" data-close>Save</button>
+  </div>
+</section>
+
+<section class="sheet" id="sMist">
+  <header><h1>My mistakes</h1><button class="ib" data-close>Done</button></header>
+  <div class="body">
+    <p>The only thing Daan remembers between chats. Conversations themselves are forgotten as soon as you start a new chat or close the app.</p>
+    <div id="mlist"></div>
+    <button class="btn ghost" id="mClear">Delete all</button>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const S={key:store.get('pm_key',''),lvl:store.get('pm_lvl','A1'),rate:store.get('pm_rate','0.9'),voice:store.get('pm_voice','')};
+let mistakes=store.get('pm_mistakes',[]);
+let history=[], fixedKeys=[], turns=0, fixes=0;
+let rec=null, chunks=[], stream=null, state='idle';
+const log=$('#log'), mic=$('#mic'), status=$('#status');
+
+// ---------- voices ----------
+let voices=[];
+function loadVoices(){
+  voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang));
+  const sel=$('#voice');
+  sel.innerHTML='';
+  voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
+  if(!S.voice){const x=voices.find(v=>/xander/i.test(v.name))||voices.find(v=>v.lang==='nl-NL')||voices[0];if(x)S.voice=x.name}
+  sel.value=S.voice;
+}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(t){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  const v=voices.find(v=>v.name===S.voice); if(v)u.voice=v;
+  u.lang=v?v.lang:'nl-NL'; u.rate=parseFloat(S.rate)||1;
+  speechSynthesis.speak(u);
+}
+
+// ---------- UI helpers ----------
+function add(cls,text){const h=$('#hint');if(h)h.remove();const d=document.createElement('div');d.className=cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function setState(s,msg){state=s;mic.className=s==='rec'?'rec':s==='busy'?'busy':'';status.textContent=msg}
+function botMsg(r){
+  const d=add('msg bot',r.reply);
+  const tr=document.createElement('span');tr.className='tr';tr.textContent=r.translation||'';tr.hidden=true;d.appendChild(tr);
+  const t=document.createElement('div');t.className='tools';
+  const b1=document.createElement('button');b1.textContent='🔊 Again';b1.onclick=()=>speak(r.reply);
+  const b2=document.createElement('button');b2.textContent='Translate';b2.onclick=()=>{tr.hidden=!tr.hidden;log.scrollTop=log.scrollHeight};
+  t.append(b1,b2);d.appendChild(t);log.scrollTop=log.scrollHeight;
+}
+function fixMsg(c){
+  const d=add('fix','');
+  d.append('Better: ');
+  const b=document.createElement('b');b.textContent=c.better;d.appendChild(b);
+  if(c.why){d.append(c.why)}
+  d.onclick=()=>speak(c.better);
+}
+
+// ---------- recording ----------
+mic.onclick=async()=>{
+  if(state==='busy')return;
+  if(!S.key){openSheet('sSet');return}
+  if(state==='rec'){stopRec();return}
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance('')); // unlock iOS audio from the tap
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const type=['audio/mp4','audio/webm','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+    rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);
+    chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=onAudio;rec.start();
+    setState('rec','Listening… tap when you’re done');
+  }catch(e){add('err','I can’t use the microphone. Allow it in Settings › Safari › Microphone.');setState('idle','Tap to talk')}
+};
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());setState('busy','Thinking…')}
+
+async function onAudio(){
+  const type=(rec.mimeType||'audio/mp4').split(';')[0];
+  const blob=new Blob(chunks,{type});
+  if(blob.size<2000){setState('idle','Too short. Tap to talk');return}
+  const ext=type.includes('webm')?'webm':type.includes('ogg')?'ogg':'m4a';
+  try{
+    const text=await transcribe(blob,ext);
+    if(!text){setState('idle','I didn’t hear anything. Tap to talk');return}
+    add('msg me',text);
+    history.push({role:'user',content:text});turns++;
+    const r=await chat();
+    history.push({role:'assistant',content:r.reply});
+    if(r.correction&&r.correction.better){fixMsg(r.correction);fixes++;remember(r.correction);}
+    botMsg(r);speak(r.reply);
+    setState('idle','Tap to answer');
+  }catch(e){add('err',e.message||String(e));setState('idle','Tap to try again')}
+}
+
+// ---------- Groq ----------
+async function groq(path,opts){
+  const r=await fetch('https://api.groq.com/openai/v1/'+path,{...opts,headers:{Authorization:'Bearer '+S.key,...(opts.headers||{})}});
+  if(r.status===401)throw new Error('Your Groq key isn’t working. Check it in Settings.');
+  if(r.status===429)throw new Error('Groq’s free limit is reached for now. Try again in a little while.');
+  if(!r.ok)throw new Error('Groq error '+r.status+'. Try again.');
+  return r.json();
+}
+async function transcribe(blob,ext){
+  const f=new FormData();
+  f.append('file',blob,'speech.'+ext);
+  f.append('model','whisper-large-v3');
+  f.append('language','nl');
+  f.append('temperature','0');
+  const j=await groq('audio/transcriptions',{method:'POST',body:f});
+  return (j.text||'').trim();
+}
+function sys(){
+  const rec=mistakes.slice(0,8).map(m=>'- '+m.key+' ('+m.n+'×)').join('\n')||'none yet';
+  return `You are Daan, a friendly, curious Dutchman in your thirties from Utrecht and a conversation partner for a French-speaking adult learning Dutch (level ${S.lvl}). This is a spoken chat: the learner talks to you by voice and your reply is read aloud.
+
+How to talk:
+- Always reply in natural, everyday Dutch from the Netherlands, matched to level ${S.lvl}: ${S.lvl<'B1'?'short simple sentences, common words, present tense mostly':'natural sentences, a little richer vocabulary'}.
+- Keep replies short (1 to 3 sentences) like a real chat, and usually end with a simple question to keep the conversation going. React to what they said, share a little about yourself as Daan, follow their topics. No lessons, no lists, no emojis.
+- If they speak English or French or seem lost, help briefly and continue in easy Dutch.
+- Their text comes from speech recognition, so ignore missing punctuation, capitals and obvious transcription glitches.
+
+Corrections (important, be sparing):
+- Give at most one correction, and only for a real mistake (grammar, word order, de/het, verb form, wrong word) or something a Dutch person would clearly say differently. Ignore tiny slips that don't matter. Most turns should have no correction: so far ${fixes} corrections in ${turns} turns.
+- Never correct the same thing twice in this chat. Already corrected: ${fixedKeys.join('; ')||'nothing'}.
+- The learner's recurring mistakes, pay extra attention to these:\n${rec}
+- Do not mention the correction in your Dutch reply; it is shown separately.
+
+Answer with JSON only, no other text:
+{"reply":"your Dutch reply","translation":"English translation of your reply","correction":null}
+or, when correcting:
+{"reply":"...","translation":"...","correction":{"better":"their whole sentence, corrected and natural","why":"one short plain-English explanation, max 15 words","key":"short general English label for the mistake type, reused exactly if it matches one in the recurring list (e.g. 'verb second after time words', 'het-words', 'om te + infinitive')"}}`;
+}
+async function chat(){
+  const body={model:'openai/gpt-oss-120b',temperature:0.7,max_completion_tokens:1200,reasoning_effort:'low',response_format:{type:'json_object'},
+    messages:[{role:'system',content:sys()},...history.slice(-20)]};
+  let j;
+  try{j=await groq('chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch(e){if(/error 400/.test(e.message)){delete body.response_format;delete body.reasoning_effort;j=await groq('chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}else throw e}
+  const txt=(j.choices&&j.choices[0].message.content||'').trim();
+  try{const m=txt.match(/\{[\s\S]*\}/);const r=JSON.parse(m?m[0]:txt);if(r.reply)return r}catch(e){}
+  return {reply:txt||'Sorry, kun je dat herhalen?',translation:'',correction:null};
+}
+
+// ---------- mistake memory ----------
+function remember(c){
+  const key=String(c.key||'').trim().toLowerCase().slice(0,80); if(!key)return;
+  fixedKeys.push(key);
+  let m=mistakes.find(x=>x.key===key);
+  if(!m){m={key,n:0};mistakes.push(m)}
+  m.n++;m.ex=String(c.better).slice(0,160);m.why=String(c.why||'').slice(0,160);m.t=Date.now();
+  mistakes.sort((a,b)=>b.n-a.n||b.t-a.t);mistakes=mistakes.slice(0,30);
+  store.set('pm_mistakes',mistakes);
+}
+function renderMistakes(){
+  const l=$('#mlist');l.innerHTML='';$('#mClear').hidden=!mistakes.length;
+  if(!mistakes.length){l.innerHTML='<p>Nothing yet. Your recurring mistakes will show up here.</p>';return}
+  mistakes.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='mk';
+    const t=document.createElement('div');
+    const s=document.createElement('strong');s.textContent=m.key+' ('+m.n+'×)';
+    const ex=document.createElement('small');ex.textContent=m.ex||'';
+    const wy=document.createElement('small');wy.textContent=m.why||'';
+    t.append(s,ex,wy);
+    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Delete');
+    x.onclick=()=>{mistakes.splice(i,1);store.set('pm_mistakes',mistakes);renderMistakes()};
+    d.append(t,x);l.appendChild(d);
+  });
+}
+$('#mClear').onclick=()=>{if(!mistakes.length)return;if($('#mClear').dataset.sure){mistakes=[];store.set('pm_mistakes',[]);renderMistakes();delete $('#mClear').dataset.sure;$('#mClear').textContent='Delete all'}else{$('#mClear').dataset.sure=1;$('#mClear').textContent='Tap again to delete all'}};
+
+// ---------- sheets & settings ----------
+function openSheet(id){if(id==='sMist')renderMistakes();if(id==='sSet'){$('#key').value=S.key;$('#lvl').value=S.lvl;$('#rate').value=S.rate;loadVoices()}$('#'+id).classList.add('on')}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
+  const sh=b.closest('.sheet');
+  if(sh.id==='sSet'){S.key=$('#key').value.trim();S.lvl=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
+    store.set('pm_key',S.key);store.set('pm_lvl',S.lvl);store.set('pm_rate',S.rate);store.set('pm_voice',S.voice)}
+  sh.classList.remove('on');
+});
+$('#bSet').onclick=()=>openSheet('sSet');
+$('#bMist').onclick=()=>openSheet('sMist');
+$('#bNew').onclick=()=>{speechSynthesis.cancel();history=[];fixedKeys=[];turns=0;fixes=0;log.innerHTML='<div class="empty" id="hint"><div class="av">D</div><h2>Hoi, ik ben Daan!</h2><p>New chat. Tap the orange button and say something in Dutch.</p></div>';setState('idle','Tap to talk')};
+if(!S.key)openSheet('sSet');
+}
+</script>
+</body>
+</html>
