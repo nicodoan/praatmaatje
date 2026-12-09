@@ -135,11 +135,18 @@ a{color:var(--or);font-weight:800}
     <p>Daan updates this himself after each recap, based on how you actually speak.</p>
     <label for="rate">Speaking speed</label>
     <select id="rate"><option value="0.55">Very slow</option><option value="0.7">Slow</option><option value="0.85">A bit slow</option><option value="1">Normal</option></select>
-    <label for="voice">Voice</label>
+    <label for="azkey">Natural voice: Microsoft key</label>
+    <input id="azkey" type="password" placeholder="Paste your Azure Speech key" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="azreg">Azure region</label>
+    <select id="azreg"><option value="westeurope">West Europe</option><option value="northeurope">North Europe</option><option value="francecentral">France Central</option><option value="germanywestcentral">Germany West Central</option><option value="uksouth">UK South</option><option value="swedencentral">Sweden Central</option><option value="eastus">East US</option><option value="westus2">West US 2</option></select>
+    <label for="azvoice">Daan’s voice</label>
+    <select id="azvoice"><option value="nl-NL-MaartenNeural">Maarten (man)</option><option value="nl-NL-FennaNeural">Fenna (woman)</option><option value="nl-NL-ColetteNeural">Colette (woman)</option></select>
+    <p>Without a Microsoft key, Daan uses the iPhone voice below.</p>
+    <label for="voice">iPhone voice (backup)</label>
     <select id="voice"></select>
-    <p class="vhint"><span id="vhint"></span> For a better one: iPhone Settings › Accessibility › Spoken Content › Voices › Dutch, download Xander (Enhanced), then fully close and reopen this app. If it still isn’t listed, Safari is hiding it from web apps.</p>
+    <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 8</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 9</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -165,7 +172,7 @@ a{color:var(--or);font-weight:800}
 {
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={key:store.get('pm_key',''),rate:store.get('pm_rate','0.85'),voice:store.get('pm_voice','')};
+const S={az:store.get('pm_az',''),azreg:store.get('pm_azreg','westeurope'),azvoice:store.get('pm_azvoice','nl-NL-MaartenNeural'),key:store.get('pm_key',''),rate:store.get('pm_rate','0.85'),voice:store.get('pm_voice','')};
 const blank=()=>({level:'A0',focus:'',mistakes:[],mastered:[],facts:[],daan:[],topics:[]});
 let P=Object.assign(blank(),store.get('pm_profile',{}));
 if(!store.get('pm_profile',null)){const old=store.get('pm_mistakes',[]);if(old.length)P.mistakes=old;const ol=store.get('pm_lvl','');if(ol)P.level=ol}
@@ -189,7 +196,33 @@ function loadVoices(){
   const vh=$('#vhint');if(vh)vh.textContent=voices.length?voices.length+' Dutch voices found on this phone.':'No Dutch voice found on this phone.';
 }
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;$('#voice').onchange=()=>{S.voice=$('#voice').value;store.set('pm_voice',S.voice)};$('#rate').onchange=()=>{S.rate=$('#rate').value;store.set('pm_rate',S.rate)}}
-function speak(t){
+// ---------- natural voice (Microsoft Azure) ----------
+let actx=null, src=null, azErr=false;
+function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();const b=actx.createBuffer(1,1,22050);const s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}}
+function stopAudio(){try{if(src)src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel();document.body.classList.remove('talking')}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+let speakId=0;
+async function speak(t){
+  if(!t)return;
+  stopAudio();
+  if(!S.az){iosSpeak(t);return}
+  const id=++speakId;
+  try{
+    const pct=Math.round(((parseFloat(S.rate)||1)-1)*100);
+    const ssml='<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="nl-NL"><voice name="'+esc(S.azvoice)+'"><prosody rate="'+pct+'%">'+esc(t)+'</prosody></voice></speak>';
+    const r=await fetch('https://'+S.azreg+'.tts.speech.microsoft.com/cognitiveservices/v1',{method:'POST',headers:{'Ocp-Apim-Subscription-Key':S.az,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3'},body:ssml});
+    if(!r.ok)throw new Error(r.status===401?'Your Microsoft key or region isn’t right. Check them in Settings.':r.status===429?'Microsoft’s free limit is reached for now.':'Microsoft voice error '+r.status+'.');
+    const buf=await r.arrayBuffer();
+    if(id!==speakId)return;
+    if(!actx)unlockAudio();
+    const audio=await actx.decodeAudioData(buf);
+    if(id!==speakId)return;
+    src=actx.createBufferSource();src.buffer=audio;src.connect(actx.destination);
+    src.onended=()=>document.body.classList.remove('talking');
+    document.body.classList.add('talking');src.start(0);
+  }catch(e){if(!azErr){azErr=true;add('err',(e.message||'Microsoft voice failed')+' Using the iPhone voice for now.')}iosSpeak(t)}
+}
+function iosSpeak(t){
   if(!('speechSynthesis' in window)||!t)return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);
@@ -228,7 +261,7 @@ mic.onclick=async()=>{
   if(state==='busy')return;
   if(!S.key){openSheet('sSet');return}
   if(state==='rec'){stopRec();return}
-  speechSynthesis.cancel();
+  stopAudio();unlockAudio();
   speechSynthesis.speak(new SpeechSynthesisUtterance('')); // unlock iOS audio from the tap
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -340,7 +373,7 @@ function learn(r){
 async function endSession(){
   if(state==='busy')return;
   if(turns<2){newChat();return}
-  speechSynthesis.cancel();
+  stopAudio();
   openSheet('sEnd');$('#recap').innerHTML='<p class="spin">Daan is writing your recap…</p>';
   const transcript=history.map(m=>(m.role==='user'?'Nicolas: ':'Daan: ')+m.content).join('\n');
   const prompt=`You are Daan, Nicolas's Dutch friend and tutor. Write a concise recap of this practice session for Nicolas (his words were voice-transcribed: never mention punctuation, capitals or spelling), in plain English (Dutch words and phrases in Dutch). No generic praise, no long report.
@@ -364,7 +397,7 @@ Keep each list to 4 items at most.`;
     const p=document.createElement('p');p.textContent='Level: '+(LV[P.level]||P.level);box.appendChild(p);
   }catch(e){$('#recap').textContent=e.message||String(e)}
 }
-function newChat(){speechSynthesis.cancel();history=[];given=[];turns=0;welcome();setState('idle','Tap to talk');$('#sEnd').classList.remove('on')}
+function newChat(){stopAudio();history=[];given=[];turns=0;welcome();setState('idle','Tap to talk');$('#sEnd').classList.remove('on')}
 $('#bEnd').onclick=endSession;
 $('#bNew').onclick=newChat;
 
@@ -384,20 +417,20 @@ function renderMem(){
 $('#mClear').onclick=()=>{const b=$('#mClear');if(b.dataset.sure){P=blank();save();renderMem();delete b.dataset.sure;b.textContent='Delete everything'}else{b.dataset.sure=1;b.textContent='Tap again to delete everything'}};
 
 // ---------- sheets & settings ----------
-function openSheet(id){if(id==='sMem')renderMem();if(id==='sSet'){$('#key').value=S.key;$('#lvl').value=P.level;$('#rate').value=S.rate;if(!$('#rate').value){S.rate='0.85';$('#rate').value=S.rate};loadVoices()}$('#'+id).classList.add('on')}
+function openSheet(id){if(id==='sMem')renderMem();if(id==='sSet'){$('#key').value=S.key;$('#azkey').value=S.az;$('#azreg').value=S.azreg;$('#azvoice').value=S.azvoice;$('#lvl').value=P.level;$('#rate').value=S.rate;if(!$('#rate').value){S.rate='0.85';$('#rate').value=S.rate};loadVoices()}$('#'+id).classList.add('on')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   const sh=b.closest('.sheet');
-  if(sh.id==='sSet'){S.key=$('#key').value.trim();P.level=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
+  if(sh.id==='sSet'){S.key=$('#key').value.trim();S.az=$('#azkey').value.trim();S.azreg=$('#azreg').value;S.azvoice=$('#azvoice').value;azErr=false;store.set('pm_az',S.az);store.set('pm_azreg',S.azreg);store.set('pm_azvoice',S.azvoice);P.level=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
     store.set('pm_key',S.key);store.set('pm_rate',S.rate);store.set('pm_voice',S.voice);save()}
   sh.classList.remove('on');
 });
 $('#bSet').onclick=()=>openSheet('sSet');
-$('#vtest').onclick=()=>{S.voice=$('#voice').value||S.voice;S.rate=$('#rate').value;speak('Hoi! Ik ben Daan. Zullen we vanavond iets gaan drinken?')};
+$('#vtest').onclick=()=>{unlockAudio();azErr=false;S.az=$('#azkey').value.trim();S.azreg=$('#azreg').value;S.azvoice=$('#azvoice').value;S.voice=$('#voice').value||S.voice;S.rate=$('#rate').value;speak('Hoi! Ik ben Daan. Zullen we vanavond iets gaan drinken?')};
 $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='8';
+const APPV='9';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
