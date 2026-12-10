@@ -155,7 +155,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 18</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 19</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -262,6 +262,7 @@ function botMsg(r){
 }
 let typingEl=null;
 function typing(on){if(typingEl){typingEl.remove();typingEl=null}if(!on)return;typingEl=add('row','');const im=document.createElement('img');im.className='av';im.src='avatar.svg';im.alt='';const d=document.createElement('div');d.className='msg bot typing';d.innerHTML='<i></i><i></i><i></i>';typingEl.append(im,d);log.scrollTop=log.scrollHeight}
+const nz=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function diffWords(a,b){
   const A=a.split(/\s+/).filter(Boolean),B=b.split(/\s+/).filter(Boolean),n=(w)=>w.toLowerCase().replace(/[^\p{L}\p{N}']/gu,'');
   const L=Array.from({length:A.length+1},()=>new Array(B.length+1).fill(0));
@@ -319,7 +320,7 @@ async function onAudio(){
     typing(true);
     let r;try{r=await chat()}finally{typing(false)}
     history.push({role:'assistant',content:r.reply});
-    (Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});
+    (Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});
     learn(r);
     botMsg(r);speak(r.reply);
     setState('idle','Tap to answer');
@@ -327,8 +328,9 @@ async function onAudio(){
 }
 
 // ---------- Groq ----------
-async function groq(path,opts){
+async function groq(path,opts,tries=0){
   const r=await fetch('https://api.groq.com/openai/v1/'+path,{...opts,headers:{Authorization:'Bearer '+S.key,...(opts.headers||{})}});
+  if(r.status===429&&tries<2){const ra=parseFloat(r.headers.get('retry-after'))||0;if(ra<=20){status.textContent='Daan needs a second…';await new Promise(res=>setTimeout(res,Math.max(ra,2)*1000+500));return groq(path,opts,tries+1)}}
   if(r.status===401)throw new Error('Your Groq key isn’t working. Check it in Settings.');
   if(r.status===429)throw new Error('Groq’s free limit is reached for now. Try again in a little while.');
   if(!r.ok)throw new Error('Groq error '+r.status+'. Try again.');
@@ -367,9 +369,10 @@ function sys(){
   return `You are Daan, 27, Dutch: born and raised in Rotterdam (family and friends still there, you visit), now living in Amsterdam. Master's in Finance, works in investment banking. Tall, blond, sporty: gym, running, hiking, nature. Plays piano. Loves finding new restaurants and bars; busy social life. Smart and curious, confident but not arrogant, witty, a bit sarcastic, warm. You have your own opinions: disagree, tease, challenge him when it fits. No over-enthusiasm, no generic compliments or fake encouragement.
 Nicolas is French, recently moved to Amsterdam and is your new colleague. You know him mostly from work and are becoming friends; you help him settle in. Be curious about his work, ambitions, weekends, hobbies, life in Amsterdam, plans and opinions, but keep it two-way: share your own stories, plans and views; it is not all about him. Sometimes start a new or unexpected topic, suggest places and things to do in the Netherlands, avoid textbook questions. You are a friend first; he happens to learn Dutch with you. Most chats are just chats, not lessons. Keep your own life consistent with what you said before. Never pretend to remember things not listed below.
 
+Your "reply" is YOUR answer as Daan in the conversation: react to what he said, add something of your own, and usually ask a question. NEVER repeat, echo or rephrase his sentence in "reply" (corrections go only in "corrections"). Example: he says "gisteren ik ben naar de markt gegaan" → reply "Leuk! Wat heb je gekocht? Ik ga zaterdag naar de Albert Cuyp." (not "Gisteren ben ik naar de markt gegaan").
 Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from voice transcription: NEVER correct or mention punctuation, commas, full stops, capitals or spelling, and ignore obvious transcription glitches. Only correct what can be heard: grammar, word order, word choice, verb forms, de/het.
 
-Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: give the natural Dutch in "note" with a short explanation, ask him in your reply to try saying it, then carry on. Never make him feel embarrassed.
+Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: give the natural Dutch in "note" with a short explanation, ask him in your reply to try saying it, then carry on. Never make him feel embarrassed.
 
 What you know (from earlier chats):
 Recurring mistakes: ${list(P.mistakes.map(m=>m.key+' ('+m.n+'x)'),10)}
@@ -480,10 +483,10 @@ welcome();
 if(!S.key&&location.hash!=='#test')openSheet('sSet');
 // test hook, only active when the address ends in #test
 if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,chat,llm,sys,fixMsg,botMsg,learnMistake,learn,
-  async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
+  async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='18';
+const APPV='19';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
