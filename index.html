@@ -147,7 +147,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 14</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 15</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -270,13 +270,15 @@ mic.onclick=async()=>{
   setState('starting','Starting the microphone…');
   speechSynthesis.speak(new SpeechSynthesisUtterance('')); // unlock iOS audio from the tap
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    try{if(navigator.audioSession&&navigator.audioSession.type==='playback')navigator.audioSession.type='auto'}catch(_){}
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+    catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;await new Promise(r=>setTimeout(r,400));stream=await navigator.mediaDevices.getUserMedia({audio:true})}
     const type=['audio/mp4','audio/webm','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
     rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);
     chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
     rec.onstop=onAudio;rec.start();
     setState('rec','Listening… tap when you’re done');
-  }catch(e){add('err','I can’t use the microphone. Allow it in Settings › Safari › Microphone.');setState('idle','Tap to talk')}
+  }catch(e){log.querySelectorAll('.err.mic').forEach(x=>x.remove());add('err mic',e&&e.name==='NotAllowedError'?'Microphone access is blocked. Allow it in iPhone Settings › Apps › Safari › Microphone, then close and reopen the app.':'The microphone didn’t start ('+((e&&e.name)||'error')+'). Close the app fully and reopen it.');setState('idle','Tap to talk')}
 };
 function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop());setState('busy','Daan is thinking…')}
 
@@ -448,7 +450,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='14';
+const APPV='15';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
