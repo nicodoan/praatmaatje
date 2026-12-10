@@ -477,7 +477,11 @@ $('#vtest').onclick=async()=>{unlockAudio();azErr=true;S.az=$('#azkey').value.re
 };
 $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
-if(!S.key)openSheet('sSet');
+if(!S.key&&location.hash!=='#test')openSheet('sSet');
+// test hook, only active when the address ends in #test
+if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,chat,llm,sys,fixMsg,botMsg,learnMistake,learn,
+  async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
+  reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
 const APPV='18';
 async function checkUpdate(){
