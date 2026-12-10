@@ -138,7 +138,7 @@ a{color:var(--or);font-weight:800}
     <label for="azkey">Natural voice: Microsoft key</label>
     <input id="azkey" type="password" placeholder="Paste your Azure Speech key" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label for="azreg">Azure region</label>
-    <select id="azreg"><option value="westeurope">West Europe</option><option value="northeurope">North Europe</option><option value="francecentral">France Central</option><option value="germanywestcentral">Germany West Central</option><option value="uksouth">UK South</option><option value="swedencentral">Sweden Central</option><option value="eastus">East US</option><option value="westus2">West US 2</option></select>
+    <select id="azreg"><option value="westeurope">West Europe</option><option value="northeurope">North Europe</option><option value="francecentral">France Central</option><option value="germanywestcentral">Germany West Central</option><option value="uksouth">UK South</option><option value="switzerlandnorth">Switzerland North</option><option value="norwayeast">Norway East</option><option value="italynorth">Italy North</option><option value="swedencentral">Sweden Central</option><option value="eastus">East US</option><option value="westus2">West US 2</option><option value="eastus2">East US 2</option><option value="centralus">Central US</option></select>
     <label for="azvoice">Daan’s voice</label>
     <select id="azvoice"><option value="nl-NL-MaartenNeural">Maarten (man)</option><option value="nl-NL-FennaNeural">Fenna (woman)</option><option value="nl-NL-ColetteNeural">Colette (woman)</option></select>
     <p>Without a Microsoft key, Daan uses the iPhone voice below.</p>
@@ -146,7 +146,7 @@ a{color:var(--or);font-weight:800}
     <select id="voice"></select>
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 10</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 11</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -430,7 +430,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='10';
+const APPV='11';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
