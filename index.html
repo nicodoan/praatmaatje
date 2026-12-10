@@ -147,7 +147,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 12</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 13</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -199,7 +199,7 @@ function loadVoices(){
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;$('#voice').onchange=()=>{S.voice=$('#voice').value;store.set('pm_voice',S.voice)};$('#rate').onchange=()=>{S.rate=$('#rate').value;store.set('pm_rate',S.rate)}}
 // ---------- natural voice (Microsoft Azure) ----------
 let actx=null, src=null, azErr=false;
-function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();const b=actx.createBuffer(1,1,22050);const s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}}
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();const b=actx.createBuffer(1,1,22050);const s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}}
 function stopAudio(){try{if(src)src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel();document.body.classList.remove('talking')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 let speakId=0;
@@ -220,6 +220,8 @@ async function speak(t,strict){
     if(id!==speakId)return;
     src=actx.createBufferSource();src.buffer=audio;src.connect(actx.destination);
     src.onended=()=>document.body.classList.remove('talking');
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    if(actx.state!=='running')await actx.resume();
     document.body.classList.add('talking');src.start(0);
   }catch(e){if(strict)throw e;if(!azErr){azErr=true;log.querySelectorAll('.err.az').forEach(x=>x.remove());add('err az',(e.message||'Microsoft voice failed')+' Using the iPhone voice for now.')}iosSpeak(t)}
 }
@@ -265,6 +267,7 @@ mic.onclick=async()=>{
   stopAudio();unlockAudio();
   speechSynthesis.speak(new SpeechSynthesisUtterance('')); // unlock iOS audio from the tap
   try{
+    try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
     stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const type=['audio/mp4','audio/webm','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
     rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);
@@ -443,7 +446,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='12';
+const APPV='13';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
