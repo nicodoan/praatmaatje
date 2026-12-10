@@ -113,6 +113,7 @@ a{color:var(--or);font-weight:800}
 .rc h3{font-size:18px;font-weight:900;margin:22px 0 6px}
 .rc ul{margin:0;padding-left:20px}
 .rc li{margin:5px 0}
+.prog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 6px}.prog div{background:var(--card);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:0 2px 10px rgba(120,60,10,.06)}.prog b{display:block;font-size:18px;font-weight:900;color:var(--or)}.prog span{font-size:12px;color:var(--mute);font-weight:700}.topm{font-weight:700}
 .spin{color:var(--mute);text-align:center;margin-top:40px;font-weight:700}
 .vhint{font-size:14px}
 </style>
@@ -155,7 +156,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 20</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 21</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -182,7 +183,7 @@ a{color:var(--or);font-weight:800}
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={az:store.get('pm_az',''),azreg:store.get('pm_azreg','westeurope'),azvoice:store.get('pm_azvoice','nl-NL-MaartenNeural'),key:store.get('pm_key',''),rate:store.get('pm_rate','0.85'),voice:store.get('pm_voice','')};
-const blank=()=>({level:'A0',focus:'',mistakes:[],mastered:[],facts:[],daan:[],topics:[]});
+const blank=()=>({level:'A0',focus:'',mistakes:[],mastered:[],facts:[],daan:[],topics:[],words:[]});
 let P=Object.assign(blank(),store.get('pm_profile',{}));
 if(!store.get('pm_profile',null)){const old=store.get('pm_mistakes',[]);if(old.length)P.mistakes=old;const ol=store.get('pm_lvl','');if(ol)P.level=ol}
 const save=()=>store.set('pm_profile',P);
@@ -323,6 +324,7 @@ async function onAudio(){
     (Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});
     learn(r);
     botMsg(r);speak(r.reply);
+    if(turns%8===0)autoUpdate();
     setState('idle','Tap to answer');
   }catch(e){add('err',e.message||String(e));setState('idle','Tap to try again')}
 }
@@ -330,7 +332,7 @@ async function onAudio(){
 // ---------- Groq ----------
 async function groq(path,opts,tries=0){
   const r=await fetch('https://api.groq.com/openai/v1/'+path,{...opts,headers:{Authorization:'Bearer '+S.key,...(opts.headers||{})}});
-  if(r.status===429&&tries<2){const ra=parseFloat(r.headers.get('retry-after'))||0;if(ra<=20){status.textContent='Daan needs a second…';await new Promise(res=>setTimeout(res,Math.max(ra,2)*1000+500));return groq(path,opts,tries+1)}}
+  if(r.status===429&&tries<3){status.textContent='Daan needs a few seconds…';await new Promise(res=>setTimeout(res,[4000,10000,20000][tries]));return groq(path,opts,tries+1)}
   if(r.status===401)throw new Error('Your Groq key isn’t working. Check it in Settings.');
   if(r.status===429)throw new Error('Groq’s free limit is reached for now. Try again in a little while.');
   if(!r.ok)throw new Error('Groq error '+r.status+'. Try again.');
@@ -381,10 +383,11 @@ He can already do: ${list(P.mastered,15)}
 About Nicolas: ${list(P.facts,15)}
 Your own life as told so far: ${list(P.daan,12)}
 Recent topics: ${list(P.topics,6)}
+Words he is learning, weave 2 or 3 of them naturally into this chat (not all at once): ${list(P.words.filter(y=>y.s!=='mastered').slice(0,8).map(y=>y.w+' ('+y.m+')'),8)}
 Current focus: ${P.focus||'none'}
 
 Answer with JSON only:
-{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"short general English label for the mistake type, reuse an existing one if it fits"}],"mastered":[],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
+{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"short general English label for the mistake type, reuse an existing one if it fits"}],"mastered":["key of a recurring mistake he just used correctly"],"new_words":[{"w":"useful Dutch word or expression you just introduced that is new for him","m":"English meaning"}],"used_words":["words from his learning list he just used correctly himself"],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
 }
 function dropEcho(reply,refs){
   const nz=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -392,7 +395,7 @@ function dropEcho(reply,refs){
   const R=refs.filter(Boolean).map(ws);
   const parts=String(reply).match(/[^.!?]+[.!?]*\s*/g)||[reply];
   const keep=parts.filter(p=>{const a=ws(p);if(a.size<3)return true;return !R.some(b=>{let n=0;a.forEach(w=>b.has(w)&&n++);return n/Math.max(a.size,1)>=0.75&&n>=3})});
-  const out=keep.join('').trim();
+  const out=keep.join('').replace(/(^|\s)[“”"'‘’„]+(?=\s|$)/g,' ').replace(/\s{2,}/g,' ').trim();
   return out;
 }
 async function chat(){
@@ -413,16 +416,27 @@ function learnMistake(c){
   given.push(key);
   let m=P.mistakes.find(x=>x.key===key);
   if(!m){m={key,n:0};P.mistakes.push(m)}
-  m.n++;m.ex=clip(c.better,160);m.why=clip(c.why,160);m.t=Date.now();
+  m.n++;m.ok=0;m.ex=clip(c.better,160);m.why=clip(c.why,160);m.t=Date.now();
   P.mastered=P.mastered.filter(x=>x.toLowerCase()!==key);
   P.mistakes.sort((a,b)=>b.n-a.n||b.t-a.t);P.mistakes=P.mistakes.slice(0,30);save();
 }
 function learn(r){
-  (Array.isArray(r.mastered)?r.mastered:[]).forEach(k=>{k=clip(k,80).toLowerCase();const i=P.mistakes.findIndex(m=>m.key===k);if(i>-1){P.mistakes.splice(i,1);pushUniq(P.mastered,k,40)}});
+  // a mistake fades: each time he gets it right its counter goes down; after 3 right it moves to mastered
+  (Array.isArray(r.mastered)?r.mastered:[]).forEach(k=>{k=clip(k,80).toLowerCase();if(given.includes(k))return;const i=P.mistakes.findIndex(m=>m.key===k);if(i>-1){const m=P.mistakes[i];m.ok=(m.ok||0)+1;m.n=Math.max(1,m.n-1);if(m.ok>=3){P.mistakes.splice(i,1);pushUniq(P.mastered,k,40)}}});
+  // vocabulary: new words Daan introduces, words Nicolas uses correctly himself
+  (Array.isArray(r.new_words)?r.new_words:[]).slice(0,3).forEach(x=>{const w=clip(x&&x.w,40).toLowerCase();if(!w||P.words.some(y=>y.w===w))return;P.words.unshift({w,m:clip(x.m,60),s:'new',ok:0,t:Date.now()})});
+  (Array.isArray(r.used_words)?r.used_words:[]).forEach(u=>{const w=clip(u,40).toLowerCase();const y=P.words.find(z=>z.w===w);if(!y)return;y.ok=(y.ok||0)+1;y.t=Date.now();y.s=y.ok>=2?'mastered':'practising'});
+  if(P.words.length>50){const keep=P.words.filter(y=>y.s!=='mastered');const mast=P.words.filter(y=>y.s==='mastered');P.words=keep.concat(mast).slice(0,50)}
   const rm=r.remember||{};pushUniq(P.facts,rm.nicolas,25);pushUniq(P.daan,rm.daan,25);save();
 }
 
 // ---------- end session & recap ----------
+async function autoUpdate(){
+  try{const tr=history.slice(-16).map(m=>(m.role==='user'?'Nicolas: ':'Daan: ')+m.content).join('\n');
+    const r=await llm([{role:'user',content:'Judge this Dutch learner from what he produced. Current level '+P.level+'. JSON only: {"level":"A0|A1|A2|B1|B2|C1","topics":["1 to 2 short topic labels"],"next":"one concrete learning priority"}\n'+tr}],600);
+    if(LV[r.level])P.level=r.level;(r.topics||[]).forEach(t=>pushUniq(P.topics,t,8));if(r.next)P.focus=clip(r.next,200);save();
+  }catch(e){}
+}
 async function endSession(){
   if(state==='busy')return;
   if(turns<2){newChat();return}
@@ -459,9 +473,16 @@ function renderMem(){
   const l=$('#mlist');l.innerHTML='';
   const row=(title,sub,del)=>{const d=document.createElement('div');d.className='mk';const t=document.createElement('div');const s=document.createElement('strong');s.textContent=title;t.appendChild(s);(Array.isArray(sub)?sub:[sub]).filter(Boolean).forEach(x=>{const e=document.createElement('small');e.textContent=x;t.appendChild(e)});d.appendChild(t);if(del){const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Delete');x.onclick=()=>{del();save();renderMem()};d.appendChild(x)}l.appendChild(d)};
   const head=t=>{const h=document.createElement('div');h.className='sec';h.textContent=t;l.appendChild(h)};
+  const pr=document.createElement('div');pr.className='prog';
+  const nm=P.words.filter(y=>y.s==='mastered').length,np=P.words.length-nm;
+  const tops=P.mistakes.slice(0,3).map(m=>m.key);
+  [[LV[P.level]||P.level,'level'],[nm,'words mastered'],[np,'words practising']].forEach(([v,k])=>{const c=document.createElement('div');const b=document.createElement('b');b.textContent=v;const s=document.createElement('span');s.textContent=k;c.append(b,s);pr.appendChild(c)});
+  l.appendChild(pr);
+  if(tops.length){const t=document.createElement('p');t.className='topm';t.textContent='Work on: '+tops.join(', ');l.appendChild(t)}
   head('Level and focus');row(LV[P.level]||P.level,P.focus?'Next: '+P.focus:'',P.focus?()=>{P.focus=''}:null);
   const group=(t,arr,fmt)=>{if(!arr.length)return;head(t);arr.forEach((v,i)=>{const f=fmt?fmt(v):[v];row(f[0],f.slice(1),()=>arr.splice(i,1))})};
   group('Recurring mistakes',P.mistakes,m=>[m.key+' ('+m.n+'×)',m.ex,m.why]);
+  group('Words',P.words,y=>[y.w+' ('+y.s+')',y.m]);
   group('Things you’ve mastered',P.mastered);
   group('About you',P.facts);
   group('Daan’s own life',P.daan);
@@ -496,10 +517,10 @@ welcome();
 if(!S.key&&location.hash!=='#test')openSheet('sSet');
 // test hook, only active when the address ends in #test
 if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,chat,llm,sys,fixMsg,botMsg,learnMistake,learn,
-  async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
+  async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='20';
+const APPV='21';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
