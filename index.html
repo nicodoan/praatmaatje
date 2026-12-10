@@ -147,7 +147,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 13</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 14</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -198,9 +198,12 @@ function loadVoices(){
 }
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;$('#voice').onchange=()=>{S.voice=$('#voice').value;store.set('pm_voice',S.voice)};$('#rate').onchange=()=>{S.rate=$('#rate').value;store.set('pm_rate',S.rate)}}
 // ---------- natural voice (Microsoft Azure) ----------
-let actx=null, src=null, azErr=false;
-function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();const b=actx.createBuffer(1,1,22050);const s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}}
-function stopAudio(){try{if(src)src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel();document.body.classList.remove('talking')}
+let azErr=false, audioUrl=null;
+const au=new Audio();au.playsInline=true;au.setAttribute('playsinline','');
+au.onended=au.onpause=()=>document.body.classList.remove('talking');
+const SILENT=(()=>{const n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
+function unlockAudio(){try{if(!au.src||au.src===SILENT||au.ended||au.paused){au.src=SILENT;const p=au.play();if(p)p.catch(()=>{})}}catch(e){}}
+function stopAudio(){try{au.pause()}catch(e){}if('speechSynthesis' in window)speechSynthesis.cancel();document.body.classList.remove('talking')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 let speakId=0;
 async function speak(t,strict){
@@ -215,14 +218,11 @@ async function speak(t,strict){
     if(!r.ok)throw new Error(r.status===401?'Your Microsoft key or region isn’t right. Check them in Settings.':r.status===429?'Microsoft’s free limit is reached for now.':'Microsoft voice error '+r.status+'.');
     const buf=await r.arrayBuffer();
     if(id!==speakId)return;
-    if(!actx)unlockAudio();
-    const audio=await actx.decodeAudioData(buf);
-    if(id!==speakId)return;
-    src=actx.createBufferSource();src.buffer=audio;src.connect(actx.destination);
-    src.onended=()=>document.body.classList.remove('talking');
-    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-    if(actx.state!=='running')await actx.resume();
-    document.body.classList.add('talking');src.start(0);
+    if(audioUrl)URL.revokeObjectURL(audioUrl);
+    audioUrl=URL.createObjectURL(new Blob([buf],{type:'audio/mpeg'}));
+    au.src=audioUrl;
+    document.body.classList.add('talking');
+    await au.play();
   }catch(e){if(strict)throw e;if(!azErr){azErr=true;log.querySelectorAll('.err.az').forEach(x=>x.remove());add('err az',(e.message||'Microsoft voice failed')+' Using the iPhone voice for now.')}iosSpeak(t)}
 }
 function iosSpeak(t){
@@ -238,7 +238,8 @@ function iosSpeak(t){
 // ---------- chat UI ----------
 function welcome(){log.innerHTML='<div class="empty" id="hint"><div class="big"><img class="av" src="avatar.svg" alt=""><span class="wave">Hoi!</span></div><h2>Hoi, ik ben Daan!</h2><p>Tap the orange button, say something in Dutch, and tap again when you’re done.</p><span class="try">Try: “Hoi Daan, hoe gaat het?”</span></div>'}
 function add(cls,text){const h=$('#hint');if(h)h.remove();const d=document.createElement('div');d.className=cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
-function setState(s,msg){state=s;mic.className=s==='rec'?'rec':s==='busy'?'busy':'';status.textContent=msg}
+let watchdog=null;
+function setState(s,msg){clearTimeout(watchdog);if(s==='busy'||s==='starting')watchdog=setTimeout(()=>{if(state===s){try{if(stream)stream.getTracks().forEach(t=>t.stop())}catch(e){}typing&&typing(false);setState('idle','That took too long. Tap to try again')}},s==='busy'?45000:12000);state=s;mic.className=s==='rec'?'rec':s==='busy'?'busy':'';status.textContent=msg}
 const SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 4V6L7 10zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
 function botMsg(r){
   const row=add('row','');const im=document.createElement('img');im.className='av';im.src='avatar.svg';im.alt='';
@@ -264,10 +265,11 @@ mic.onclick=async()=>{
   if(state==='busy')return;
   if(!S.key){openSheet('sSet');return}
   if(state==='rec'){stopRec();return}
+  if(state==='starting')return;
   stopAudio();unlockAudio();
+  setState('starting','Starting the microphone…');
   speechSynthesis.speak(new SpeechSynthesisUtterance('')); // unlock iOS audio from the tap
   try{
-    try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
     stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const type=['audio/mp4','audio/webm','audio/ogg'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
     rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);
@@ -446,7 +448,7 @@ $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='13';
+const APPV='14';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
