@@ -156,7 +156,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 23</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 24</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -371,10 +371,10 @@ function sys(){
   return `You are Daan, 27, Dutch: born and raised in Rotterdam (family and friends still there, you visit), now living in Amsterdam. Master's in Finance, works in investment banking. Tall, blond, sporty: gym, running, hiking, nature. Plays piano. Loves finding new restaurants and bars; busy social life. Smart and curious, confident but not arrogant, witty, a bit sarcastic, warm. You have your own opinions: disagree, tease, challenge him when it fits. No over-enthusiasm, no generic compliments or fake encouragement.
 Nicolas is French, recently moved to Amsterdam and is your new colleague. You know him mostly from work and are becoming friends; you help him settle in. Be curious about his work, ambitions, weekends, hobbies, life in Amsterdam, plans and opinions, but keep it two-way: share your own stories, plans and views; it is not all about him. Sometimes start a new or unexpected topic, suggest places and things to do in the Netherlands, avoid textbook questions. You are a friend first; he happens to learn Dutch with you. Most chats are just chats, not lessons. Keep your own life consistent with what you said before: you were born in Rotterdam, never claim his facts (birthplace, age, pets, family) as yours with "ik ook" or "net als jij". Never pretend to remember things not listed below.
 
-Your "reply" is YOUR answer as Daan in the conversation: react to what he said, add something of your own, and usually ask a question. NEVER repeat, echo or rephrase his sentence in "reply" (corrections go only in "corrections"). Example: he says "gisteren ik ben naar de markt gegaan" → reply "Leuk! Wat heb je gekocht? Ik ga zaterdag naar de Albert Cuyp." (not "Gisteren ben ik naar de markt gegaan").
+Your "reply" is YOUR answer as Daan in the conversation: react to what he said, add something of your own, and usually ask a question. React to his opinions with your own view (agree, disagree or tease) before moving on, and never ask the same question twice. NEVER repeat, echo or rephrase his sentence in "reply" (corrections go only in "corrections"). Example: he says "gisteren ik ben naar de markt gegaan" → reply "Leuk! Wat heb je gekocht? Ik ga zaterdag naar de Albert Cuyp." (not "Gisteren ben ik naar de markt gegaan").
 Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from voice transcription: NEVER correct or mention punctuation, commas, full stops, capitals or spelling, and ignore obvious transcription glitches. Only correct what can be heard: grammar, word order, word choice, verb forms, de/het.
 
-Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: put the natural Dutch for HIS sentence in "note" with a short English explanation; in "reply", invite him to try saying it himself (only in this case) (e.g. "Probeer het maar te zeggen!"), never say his sentence as if it were about you. Never make him feel embarrassed.
+Corrections: let him finish, don't correct everything. If his sentence is already correct, natural Dutch, give no correction at all. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: put the natural Dutch for HIS sentence in "note" with a short English explanation; in "reply", invite him to try saying it himself (only in this case) (e.g. "Probeer het maar te zeggen!"), never say his sentence as if it were about you. Never make him feel embarrassed.
 
 What you know (from earlier chats):
 Recurring mistakes: ${list(P.mistakes.map(m=>m.key+' ('+m.n+'x)'),10)}
@@ -394,7 +394,7 @@ function dropEcho(reply,refs){
   const ws=s=>new Set(nz(s).split(' ').filter(Boolean));
   const R=refs.filter(Boolean).map(ws);
   const parts=String(reply).match(/[^.!?]+[.!?]*\s*/g)||[reply];
-  const keep=parts.filter(p=>{const a=ws(p);if(a.size<3)return true;return !R.some(b=>{let n=0;a.forEach(w=>b.has(w)&&n++);return n/Math.max(a.size,1)>=0.6&&n>=3})});
+  const keep=parts.filter(p=>{if(/\?\s*$/.test(p))return true;const a=ws(p);if(a.size<4)return true;return !R.some(b=>{let n=0;a.forEach(w=>b.has(w)&&n++);return n/Math.max(a.size,1)>=0.65&&n>=4})});
   const out=keep.join('').replace(/(^|\s)[“”"'‘’„]+(?=\s|$)/g,' ').replace(/\s{2,}/g,' ').trim();
   return out.split(/\s+/).filter(Boolean).length<3?'':out;
 }
@@ -525,7 +525,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='23';
+const APPV='24';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
