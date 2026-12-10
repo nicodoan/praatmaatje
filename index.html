@@ -156,7 +156,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 22</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 23</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -387,7 +387,7 @@ Words he is learning, use at most one of them per reply and only where it fits n
 Current focus: ${P.focus||'none'}
 
 Answer with JSON only:
-{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"short general English label for the mistake type, reuse an existing one if it fits"}],"mastered":["key of a recurring mistake he just used correctly"],"new_words":[{"w":"useful Dutch word or expression you just introduced that is new for him","m":"English meaning"}],"used_words":["words from his learning list he just used correctly himself"],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
+{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"the rule, reuse an existing key if it fits, otherwise pick one of: de/het, verb second (inversion), verb at the end, infinitive at the end, verb form, zijn or hebben, adjective ending, plural, preposition, word choice, word order (other)"}],"mastered":["key of a recurring mistake he just used correctly"],"new_words":[{"w":"useful Dutch word or expression you just introduced that is new for him","m":"English meaning"}],"used_words":["words from his learning list he just used correctly himself"],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
 }
 function dropEcho(reply,refs){
   const nz=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -407,7 +407,8 @@ async function chat(){
   r.reply=clean||'Leuk! Vertel eens meer?';
   const said=nz(history[history.length-1]&&history[history.length-1].content), shown=nz(r.reply+' '+(r.note||''));
   const has=(hay,w)=>(' '+hay+' ').includes(' '+nz(w)+' ');
-  r.new_words=(Array.isArray(r.new_words)?r.new_words:[]).filter(x=>x&&x.w&&has(shown,x.w));
+  const hisAll=nz(history.filter(m=>m.role==='user').map(m=>m.content).join(' '));
+  r.new_words=(Array.isArray(r.new_words)?r.new_words:[]).filter(x=>x&&x.w&&has(shown,x.w)&&!has(hisAll,x.w));
   r.used_words=(Array.isArray(r.used_words)?r.used_words:[]).filter(w=>w&&has(said,w));
   return r;
 }
@@ -437,7 +438,7 @@ function learn(r){
 // ---------- end session & recap ----------
 async function autoUpdate(){
   try{const tr=history.slice(-16).map(m=>(m.role==='user'?'Nicolas: ':'Daan: ')+m.content).join('\n');
-    const r=await llm([{role:'user',content:'Judge this Dutch learner from what he produced. Current level '+P.level+'. JSON only: {"level":"A0|A1|A2|B1|B2|C1","topics":["1 to 2 short topic labels"],"next":"one concrete learning priority"}\n'+tr}],600);
+    const r=await llm([{role:'user',content:'Judge this Dutch learner from what he produced. Current level '+P.level+'. JSON only, in English: {"level":"A0|A1|A2|B1|B2|C1","topics":["1 to 2 short topic labels"],"next":"one concrete learning priority, in English"}\n'+tr}],600);
     if(LV[r.level])P.level=r.level;(r.topics||[]).forEach(t=>pushUniq(P.topics,t,8));if(r.next)P.focus=clip(r.next,200);save();
   }catch(e){}
 }
@@ -524,7 +525,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='22';
+const APPV='23';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
