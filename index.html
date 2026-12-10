@@ -155,7 +155,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 19</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 20</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -372,7 +372,7 @@ Nicolas is French, recently moved to Amsterdam and is your new colleague. You kn
 Your "reply" is YOUR answer as Daan in the conversation: react to what he said, add something of your own, and usually ask a question. NEVER repeat, echo or rephrase his sentence in "reply" (corrections go only in "corrections"). Example: he says "gisteren ik ben naar de markt gegaan" → reply "Leuk! Wat heb je gekocht? Ik ga zaterdag naar de Albert Cuyp." (not "Gisteren ben ik naar de markt gegaan").
 Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from voice transcription: NEVER correct or mention punctuation, commas, full stops, capitals or spelling, and ignore obvious transcription glitches. Only correct what can be heard: grammar, word order, word choice, verb forms, de/het.
 
-Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: give the natural Dutch in "note" with a short explanation, ask him in your reply to try saying it, then carry on. Never make him feel embarrassed.
+Corrections: let him finish, don't correct everything. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: put the natural Dutch for HIS sentence in "note" with a short English explanation; in "reply", invite him to try saying it himself (e.g. "Probeer het maar te zeggen!"), never say his sentence as if it were about you. Never make him feel embarrassed.
 
 What you know (from earlier chats):
 Recurring mistakes: ${list(P.mistakes.map(m=>m.key+' ('+m.n+'x)'),10)}
@@ -386,9 +386,22 @@ Current focus: ${P.focus||'none'}
 Answer with JSON only:
 {"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"short general English label for the mistake type, reuse an existing one if it fits"}],"mastered":[],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
 }
+function dropEcho(reply,refs){
+  const nz=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const ws=s=>new Set(nz(s).split(' ').filter(Boolean));
+  const R=refs.filter(Boolean).map(ws);
+  const parts=String(reply).match(/[^.!?]+[.!?]*\s*/g)||[reply];
+  const keep=parts.filter(p=>{const a=ws(p);if(a.size<3)return true;return !R.some(b=>{let n=0;a.forEach(w=>b.has(w)&&n++);return n/Math.max(a.size,1)>=0.75&&n>=3})});
+  const out=keep.join('').trim();
+  return out;
+}
 async function chat(){
   const r=await llm([{role:'system',content:sys()},...history.slice(-20)],1500);
   if(!r.reply)r.reply='Sorry, kun je dat herhalen?';
+  const refs=()=>[history[history.length-1]&&history[history.length-1].content,...(Array.isArray(r.corrections)?r.corrections.map(c=>c&&c.better):[])];
+  let clean=dropEcho(r.reply,refs());
+  if(!clean){try{const r2=await llm([{role:'system',content:sys()},...history.slice(-20),{role:'system',content:'Your draft reply only repeated his sentence. Write a new "reply": react to what he said as his friend Daan and ask a short question. Do not repeat his sentence. Same JSON format.'}],1500);clean=r2.reply?dropEcho(r2.reply,refs()):''}catch(e){}}
+  r.reply=clean||'Leuk! Vertel eens meer?';
   return r;
 }
 
@@ -486,7 +499,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='19';
+const APPV='20';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
