@@ -146,7 +146,8 @@ a{color:var(--or);font-weight:800}
     <select id="voice"></select>
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 11</p>
+    <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 12</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -202,7 +203,7 @@ function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkit
 function stopAudio(){try{if(src)src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel();document.body.classList.remove('talking')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 let speakId=0;
-async function speak(t){
+async function speak(t,strict){
   if(!t)return;
   stopAudio();
   if(!S.az){iosSpeak(t);return}
@@ -220,7 +221,7 @@ async function speak(t){
     src=actx.createBufferSource();src.buffer=audio;src.connect(actx.destination);
     src.onended=()=>document.body.classList.remove('talking');
     document.body.classList.add('talking');src.start(0);
-  }catch(e){if(!azErr){azErr=true;add('err',(e.message||'Microsoft voice failed')+' Using the iPhone voice for now.')}iosSpeak(t)}
+  }catch(e){if(strict)throw e;if(!azErr){azErr=true;log.querySelectorAll('.err.az').forEach(x=>x.remove());add('err az',(e.message||'Microsoft voice failed')+' Using the iPhone voice for now.')}iosSpeak(t)}
 }
 function iosSpeak(t){
   if(!('speechSynthesis' in window)||!t)return;
@@ -420,17 +421,29 @@ $('#mClear').onclick=()=>{const b=$('#mClear');if(b.dataset.sure){P=blank();save
 function openSheet(id){if(id==='sMem')renderMem();if(id==='sSet'){$('#key').value=S.key;$('#azkey').value=S.az;$('#azreg').value=S.azreg;$('#azvoice').value=S.azvoice;$('#lvl').value=P.level;$('#rate').value=S.rate;if(!$('#rate').value){S.rate='0.85';$('#rate').value=S.rate};loadVoices()}$('#'+id).classList.add('on')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   const sh=b.closest('.sheet');
-  if(sh.id==='sSet'){S.key=$('#key').value.trim();S.az=$('#azkey').value.trim();S.azreg=$('#azreg').value;S.azvoice=$('#azvoice').value;azErr=false;store.set('pm_az',S.az);store.set('pm_azreg',S.azreg);store.set('pm_azvoice',S.azvoice);P.level=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
+  if(sh.id==='sSet'){S.key=$('#key').value.trim();S.az=$('#azkey').value.replace(/\s+/g,'');S.azreg=$('#azreg').value;S.azvoice=$('#azvoice').value;azErr=false;store.set('pm_az',S.az);store.set('pm_azreg',S.azreg);store.set('pm_azvoice',S.azvoice);P.level=$('#lvl').value;S.rate=$('#rate').value;S.voice=$('#voice').value||S.voice;
     store.set('pm_key',S.key);store.set('pm_rate',S.rate);store.set('pm_voice',S.voice);save()}
   sh.classList.remove('on');
 });
 $('#bSet').onclick=()=>openSheet('sSet');
-$('#vtest').onclick=()=>{unlockAudio();azErr=false;S.az=$('#azkey').value.trim();S.azreg=$('#azreg').value;S.azvoice=$('#azvoice').value;S.voice=$('#voice').value||S.voice;S.rate=$('#rate').value;speak('Hoi! Ik ben Daan. Zullen we vanavond iets gaan drinken?')};
+$('#vtest').onclick=async()=>{unlockAudio();azErr=true;S.az=$('#azkey').value.replace(/\s+/g,'');$('#azkey').value=S.az;S.azreg=$('#azreg').value;S.azvoice=$('#azvoice').value;S.voice=$('#voice').value||S.voice;S.rate=$('#rate').value;
+  const res=$('#vres');const line='Hoi! Ik ben Daan. Zullen we vanavond iets gaan drinken?';
+  if(!S.az){res.textContent='';speak(line);return}
+  res.textContent='Testing the Microsoft voice…';
+  try{await speak(line,true);res.textContent='Microsoft voice works ✓';store.set('pm_az',S.az);store.set('pm_azreg',S.azreg)}
+  catch(e){
+    if(!/key or region/.test(e.message||'')){res.textContent=e.message||'Something went wrong.';return}
+    res.textContent='That key doesn’t work in '+$('#azreg').selectedOptions[0].textContent+'. Looking for the right region…';
+    for(const o of [...$('#azreg').options]){if(o.value===S.azreg)continue;
+      try{const r=await fetch('https://'+o.value+'.tts.speech.microsoft.com/cognitiveservices/v1',{method:'POST',headers:{'Ocp-Apim-Subscription-Key':S.az,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-16khz-32kbitrate-mono-mp3'},body:'<speak version="1.0" xml:lang="nl-NL"><voice name="nl-NL-MaartenNeural">Hoi</voice></speak>'});
+        if(r.ok){S.azreg=o.value;$('#azreg').value=o.value;store.set('pm_az',S.az);store.set('pm_azreg',S.azreg);res.textContent='Found it: your key works in '+o.textContent+'. Saved ✓';try{await speak(line,true)}catch(_){}return}}catch(_){}}
+    res.textContent='This key didn’t work in any region. Copy KEY 1 again from Azure (Keys and Endpoint). If you just created the resource, wait 5 minutes and try again.'}
+};
 $('#bMem').onclick=()=>openSheet('sMem');
 welcome();
 if(!S.key)openSheet('sSet');
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='11';
+const APPV='12';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
