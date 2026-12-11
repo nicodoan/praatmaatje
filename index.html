@@ -44,7 +44,8 @@ body.talking .who .av{animation:talk .9s ease-in-out infinite}
 .ib{border:0;background:none;color:var(--ink);font-size:15px;font-weight:800;padding:10px 11px;border-radius:14px;min-height:44px}
 .ib:active{background:var(--line)}
 .ib svg{width:22px;height:22px;display:block}
-main{flex:1;overflow-y:auto;padding:18px 14px 130px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;position:relative;z-index:1}
+main{flex:1;overflow-y:auto;padding:18px 14px 150px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;position:relative;z-index:1}
+body.typing main{padding-bottom:210px}
 .empty{margin:auto;text-align:center;color:var(--mute);padding:0 24px;animation:pop .5s ease-out}
 .empty .big{position:relative;width:120px;margin:0 auto 18px}
 .empty .big .av{width:120px;height:120px;box-shadow:0 0 0 6px var(--card),0 10px 30px rgba(255,106,19,.35)}
@@ -92,6 +93,15 @@ footer>*{pointer-events:auto}
 #mic.rec::after{animation-delay:.8s}
 @keyframes ring{to{transform:scale(1.7);opacity:0}}
 #mic.busy{opacity:.6}
+.ctrl{display:flex;align-items:center;gap:22px}
+#kb,.kbsp{width:52px;height:52px;flex:none}
+#kb{border-radius:50%;border:0;background:var(--card);color:var(--or);display:grid;place-items:center;box-shadow:0 4px 14px rgba(120,60,10,.15)}
+#kb svg{width:26px;height:26px}
+#typeRow{display:flex;gap:8px;width:100%;max-width:520px}
+#typeRow[hidden]{display:none}
+#typeIn{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 16px;border-radius:999px;border:2px solid var(--or2);background:var(--card);color:var(--ink);outline:none}
+#typeGo{width:48px;height:48px;flex:none;border-radius:50%;border:0;background:var(--or);color:#fff;display:grid;place-items:center}
+#typeGo svg{width:22px;height:22px}
 #status{color:var(--ink);font-size:14px;font-weight:800;min-height:20px;background:color-mix(in srgb,var(--bg) 75%,transparent);padding:2px 12px;border-radius:999px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
@@ -129,7 +139,9 @@ a{color:var(--or);font-weight:800}
 <div class="sky" aria-hidden="true"><svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice"><g fill="var(--house2)"><path d="M0 120V70l14-14 14 14v50zM60 120V60l10-12 10 12v60zM118 120V66l16-18 16 18v54zM196 120V58l12-14 12 14v62zM262 120V64l14-16 14 16v56zM330 120V60l12-12 12 12v60z"/></g><g fill="var(--house)"><path d="M26 120V78h4l4-10 4 10h4v42zM78 120V72l12-16 12 16v48zM148 120V80l10-14 10 14v40zM226 120V74l14-18 14 18v46zM290 120V82l10-12 10 12v38zM356 120V72l14-16 14 16v48z"/></g><g fill="var(--win)" opacity=".8"><rect x="84" y="80" width="5" height="7" rx="1"/><rect x="93" y="80" width="5" height="7" rx="1"/><rect x="232" y="84" width="5" height="7" rx="1"/><rect x="242" y="84" width="5" height="7" rx="1"/><rect x="362" y="82" width="5" height="7" rx="1"/><rect x="153" y="90" width="5" height="6" rx="1"/><rect x="31" y="88" width="5" height="6" rx="1"/><rect x="296" y="90" width="5" height="6" rx="1"/></g></svg></div>
 <main id="log"></main>
 <footer>
-  <button id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
+  <form id="typeRow" hidden><input id="typeIn" type="text" placeholder="Type in Dutch or English…" autocomplete="off" enterkeyhint="send"><button id="typeGo" aria-label="Send"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg></button></form>
+  <div class="ctrl"><button id="kb" aria-label="Type instead"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2zm0 3h2v2h-2zM8 8h2v2H8zm0 3h2v2H8zM5 8h2v2H5zm0 3h2v2H5zm3 5V14h8v2zm6-5h-2v-2h2zm0-3h-2V8h2zm3 3h-2v-2h2zm0-3h-2V8h2z"/></svg></button>
+  <button id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><span class="kbsp"></span></div>
   <div id="status">Tap to talk</div>
 </footer>
 
@@ -156,7 +168,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 25</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 26</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -285,6 +297,20 @@ function fixMsg(c,said){
   d.onclick=()=>speak(better);
 }
 
+// ---------- typing ----------
+const typeRow=document.getElementById('typeRow'),typeIn=document.getElementById('typeIn');
+document.getElementById('kb').onclick=()=>{typeRow.hidden=!typeRow.hidden;document.body.classList.toggle('typing',!typeRow.hidden);if(!typeRow.hidden)typeIn.focus()};
+typeRow.onsubmit=async e=>{
+  e.preventDefault();
+  const t=typeIn.value.trim();
+  if(!t||state==='busy'||state==='rec'||state==='starting')return;
+  if(!S.key){openSheet('sSet');return}
+  stopAudio();unlockAudio();try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(_){}
+  typeIn.value='';typeIn.blur();
+  setState('busy','Daan is thinking…');
+  await handleText(t);
+};
+
 // ---------- recording ----------
 mic.onclick=async()=>{
   if(state==='busy')return;
@@ -316,6 +342,11 @@ async function onAudio(){
   try{
     const text=await transcribe(blob,ext);
     if(!text){setState('idle','I didn’t catch that. Speak a bit louder and tap again');return}
+    await handleText(text);
+  }catch(e){add('err',e.message||String(e));setState('idle','Tap to try again')}
+}
+async function handleText(text){
+  try{
     add('msg me',text);
     history.push({role:'user',content:text});turns++;
     typing(true);
@@ -339,13 +370,17 @@ async function groq(path,opts,tries=0){
   return r.json();
 }
 async function transcribe(blob,ext){
-  const f=new FormData();
-  f.append('file',blob,'speech.'+ext);
-  f.append('model','whisper-large-v3');
-  f.append('language','nl');
-  f.append('temperature','0');
-  f.append('response_format','verbose_json');
-  const j=await groq('audio/transcriptions',{method:'POST',body:f});
+  const call=lang=>{const f=new FormData();
+    f.append('file',blob,'speech.'+ext);
+    f.append('model','whisper-large-v3');
+    if(lang)f.append('language',lang);
+    f.append('temperature','0');
+    f.append('response_format','verbose_json');
+    return groq('audio/transcriptions',{method:'POST',body:f})};
+  // Let Whisper detect the language so English stays English. Anything other than Dutch, English or French is almost always mumbled Dutch.
+  let j=await call('');
+  const lg=String(j.language||'').toLowerCase();
+  if(lg&&!/^(dutch|nl|english|en|french|fr)$/.test(lg))j=await call('nl');
   const segs=Array.isArray(j.segments)?j.segments:[];
   const speech=segs.filter(s=>!(s.no_speech_prob>0.7&&s.avg_logprob<-0.8));
   let text=(segs.length?speech.map(s=>s.text).join(' '):(j.text||'')).trim();
@@ -374,7 +409,7 @@ Nicolas is French, recently moved to Amsterdam and is your new colleague. You kn
 Your "reply" is YOUR answer as Daan in the conversation: react to what he said, add something of your own, and usually ask a question. React to his opinions with your own view (agree, disagree or tease) before moving on, and never ask the same question twice. NEVER repeat, echo or rephrase his sentence in "reply" (corrections go only in "corrections"). Example: he says "gisteren ik ben naar de markt gegaan" → reply "Leuk! Wat heb je gekocht? Ik ga zaterdag naar de Albert Cuyp." (not "Gisteren ben ik naar de markt gegaan").
 Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from voice transcription: NEVER correct or mention punctuation, commas, full stops, capitals or spelling, and ignore obvious transcription glitches. Only correct what can be heard: grammar, word order, word choice, verb forms, de/het.
 
-Corrections: let him finish, don't correct everything. If his sentence is already correct, natural Dutch, give no correction at all. Never correct hesitations (uh, eh), one-word answers or his questions about how to say something. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he switches to English or French because he can't say something: put the natural Dutch for HIS sentence in "note" with a short English explanation; in "reply", invite him to try saying it himself (only in this case) (e.g. "Probeer het maar te zeggen!"), never say his sentence as if it were about you. Never make him feel embarrassed.
+Corrections: let him finish, don't correct everything. If his sentence is already correct, natural Dutch, give no correction at all. Never correct hesitations (uh, eh), one-word answers or his questions about how to say something. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he speaks English or French (he can't say it in Dutch yet, or asks how to say something), act like a kind teacher: never correct it as a mistake. In "reply", reassure him briefly in simple Dutch, give the natural Dutch for what he wanted to say in quotes, and ask him to say it himself (e.g. "Geen probleem! Je zegt: 'Ik ben moe.' Zeg jij het maar!"); put a short English explanation in "note". Never say his sentence as if it were about you. When he then repeats it in Dutch, tell him if it was right (e.g. "Goed zo!") or give the one fix, then continue the conversation naturally. Never make him feel embarrassed.
 
 What you know (from earlier chats):
 Recurring mistakes: ${list(P.mistakes.map(m=>m.key+' ('+m.n+'x)'),10)}
@@ -525,7 +560,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='25';
+const APPV='26';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
