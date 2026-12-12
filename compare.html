@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daan, speech test</title>
+<style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#1d2340;color:#f4f1ea;padding:16px 14px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-size:20px;margin:6px 0 4px}p{color:#b9bdd6;font-size:15px;margin:4px 0 14px}
+.s{background:#2a3157;border-radius:16px;padding:12px;margin-bottom:12px}
+.s .q{font-size:18px;font-weight:700;display:flex;gap:10px;align-items:center}
+.s .q span{flex:1}
+button{border:0;border-radius:999px;background:#ff7a1a;color:#fff;font-weight:800;font-size:15px;padding:10px 16px}
+button.rec{background:#e03131}
+.r{font-size:14px;margin-top:8px;line-height:1.45}
+.r div{padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
+.r b{color:#ffb070;display:inline-block;min-width:118px}
+.err{color:#ff8a8a}
+</style></head><body>
+<h1>Speech test</h1>
+<p>Speak normally, as you would with Daan. Tap a sentence's button, say it, tap again to stop. When all 5 are done, take a screenshot (or two) and send it.</p>
+<div id="list"></div>
+<script>
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const KEY=get('pm_key')||'',AZ=get('pm_az')||'',REG=get('pm_azreg')||'francecentral';
+const SENT=['Het gaat goed, dank je.','Ik heb gisteren heel laat gewerkt.','Ik woon in Amsterdam, maar ik kom uit Frankrijk.','Sorry, how do you say tired in Dutch?','I had a long meeting with my boss today.'];
+const list=document.getElementById('list');
+if(!KEY)list.innerHTML='<p class="err">Open the Daan app once first (your keys are read from it).</p>';
+let rec,stream,chunks,busy=false;
+SENT.forEach((t,i)=>{const d=document.createElement('div');d.className='s';d.innerHTML='<div class="q"><span>'+(i+1)+'. '+t+'</span><button>Record</button></div><div class="r"></div>';list.appendChild(d);
+  const b=d.querySelector('button'),out=d.querySelector('.r');
+  b.onclick=async()=>{
+    if(rec&&rec.state==='recording'){if(b.classList.contains('rec')){rec.stop();stream.getTracks().forEach(x=>x.stop());b.classList.remove('rec');b.textContent='Again'}return}
+    if(busy)return;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){out.innerHTML='<div class="err">Microphone blocked: '+e.name+'</div>';return}
+    const type=['audio/mp4','audio/webm','audio/ogg'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||'';
+    rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>run(new Blob(chunks,{type:(rec.mimeType||'audio/mp4').split(';')[0]}),out);
+    rec.start();b.classList.add('rec');b.textContent='Stop';out.innerHTML='Listening…';
+  };
+});
+function row(out,label,txt,cls){const x=document.createElement('div');x.innerHTML='<b></b><span></span>';x.querySelector('b').textContent=label;x.querySelector('span').textContent=txt;if(cls)x.className=cls;out.appendChild(x)}
+async function whisper(blob,ext,lang){
+  const f=new FormData();f.append('file',blob,'speech.'+ext);f.append('model','whisper-large-v3');if(lang)f.append('language',lang);f.append('temperature','0');f.append('response_format','verbose_json');
+  const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+KEY},body:f});
+  if(!r.ok)throw new Error('Groq '+r.status);const j=await r.json();return (j.text||'').trim()+(lang?'':'  ['+(j.language||'?')+']');
+}
+async function toWav(blob){
+  const buf=await blob.arrayBuffer();const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const a=await new Promise((res,rej)=>ac.decodeAudioData(buf,res,rej));ac.close&&ac.close();
+  const oc=new OfflineAudioContext(1,Math.ceil(a.duration*16000),16000);const s=oc.createBufferSource();s.buffer=a;s.connect(oc.destination);s.start();
+  const out=await oc.startRendering();const pcm=out.getChannelData(0);
+  const v=new DataView(new ArrayBuffer(44+pcm.length*2));const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++){const x=Math.max(-1,Math.min(1,pcm[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  return new Blob([v],{type:'audio/wav'});
+}
+async function azureShort(wav,lang){
+  const r=await fetch('https://'+REG+'.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language='+lang+'&format=detailed',{method:'POST',headers:{'Ocp-Apim-Subscription-Key':AZ,'Content-Type':'audio/wav; codecs=audio/pcm; samplerate=16000'},body:wav});
+  if(!r.ok)throw new Error('Azure '+r.status);const j=await r.json();
+  if(j.RecognitionStatus!=='Success')return '('+j.RecognitionStatus+')';
+  const n=(j.NBest||[])[0]||{};return (j.DisplayText||'')+'  ['+Math.round((n.Confidence||0)*100)+'%]';
+}
+async function azureFast(wav){
+  const f=new FormData();f.append('audio',wav,'speech.wav');f.append('definition',JSON.stringify({locales:['nl-NL','en-US']}));
+  const r=await fetch('https://'+REG+'.api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2024-11-15',{method:'POST',headers:{'Ocp-Apim-Subscription-Key':AZ},body:f});
+  if(!r.ok)throw new Error('Azure fast '+r.status);const j=await r.json();
+  const p=(j.phrases||[])[0]||{};return ((j.combinedPhrases||[])[0]||{}).text+'  ['+(p.locale||'?')+']';
+}
+async function run(blob,out){
+  busy=true;out.innerHTML='Testing…';
+  const type=blob.type,ext=type.includes('webm')?'webm':type.includes('ogg')?'ogg':'m4a';
+  const jobs=[['Whisper Dutch',()=>whisper(blob,ext,'nl')],['Whisper auto',()=>whisper(blob,ext,'')]];
+  let wav=null;
+  if(AZ){try{wav=await toWav(blob)}catch(e){row(out,'Azure','could not convert audio: '+e.message,'err')}}
+  if(wav)jobs.push(['Microsoft Dutch',()=>azureShort(wav,'nl-NL')],['Microsoft English',()=>azureShort(wav,'en-US')],['Microsoft NL/EN',()=>azureFast(wav)]);
+  else if(!AZ)row(out,'Microsoft','no Azure key in the app','err');
+  out.innerHTML='';
+  const res=await Promise.all(jobs.map(async([l,f])=>{try{return [l,await f()]}catch(e){return [l,e.message,'err']}}));
+  res.forEach(r=>row(out,r[0],r[1],r[2]));
+  busy=false;
+}
+</script></body></html>
