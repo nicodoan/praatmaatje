@@ -173,7 +173,7 @@ a{color:var(--or);font-weight:800}
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
     <p style="text-align:center;margin-top:18px"><a href="./compare.html" style="color:var(--or);font-weight:800">Speech test</a></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 32</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 33</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -436,7 +436,18 @@ async function llm(messages,maxTok){
   let j;
   try{j=await go()}catch(e){if(/error 400/.test(e.message)){delete body.response_format;delete body.reasoning_effort;j=await go()}else throw e}
   const txt=(j.choices&&j.choices[0].message.content||'').trim();
-  try{const m=txt.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:txt)}catch(e){return {reply:txt}}
+  const r=parseJ(txt);if(r)return r;
+  try{const j2=await go();const r2=parseJ((j2.choices&&j2.choices[0].message.content||'').trim());if(r2)return r2}catch(_){}
+  return /^\s*\{/.test(txt)?{reply:'Sorry, kun je dat nog een keer zeggen?',translation:'Sorry, can you say that again?'}:{reply:txt};
+}
+// Robust JSON reading: the model sometimes writes \' or raw line breaks, which are not valid JSON. Never show raw JSON.
+function parseJ(txt){
+  const m=txt.match(/\{[\s\S]*\}/);const s=m?m[0]:txt;
+  const tries=[s,s.replace(/\\'/g,"'"),s.replace(/\\'/g,"'").replace(/[\r\n]+/g,' ')];
+  for(const t of tries){try{const o=JSON.parse(t);if(o&&typeof o==='object')return o}catch(_){}}
+  const field=k=>{const x=s.match(new RegExp('"'+k+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));if(!x)return '';try{return JSON.parse('"'+x[1].replace(/\\'/g,"'")+'"')}catch(_){return x[1].replace(/\\(["'\\])/g,'$1')}};
+  const reply=field('reply');
+  return reply?{reply,translation:field('translation'),note:field('note'),corrections:[]}:null;
 }
 const list=(a,n)=>a.slice(0,n).join('; ')||'nothing yet';
 const STAGE={A0:'Stage 1: he knows almost no Dutch. Very short, simple sentences, everyday words, one new word or phrase at a time. Put brief English help (meaning, a grammar hint) in "note".',
@@ -603,7 +614,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='32';
+const APPV='33';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
