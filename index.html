@@ -169,7 +169,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 28</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 29</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -382,6 +382,7 @@ async function transcribe(blob,ext){
     f.append('file',blob,'speech.'+ext);
     f.append('model','whisper-large-v3');
     if(lang)f.append('language',lang);
+    if(lang==='nl')f.append('prompt','Dit is een gesprek in het Nederlands tussen Nicolas en Daan.');
     f.append('temperature','0');
     f.append('response_format','verbose_json');
     return groq('audio/transcriptions',{method:'POST',body:f})};
@@ -391,10 +392,10 @@ async function transcribe(blob,ext){
   const conf=x=>{const s=Array.isArray(x&&x.segments)?x.segments:[];return s.length?s.reduce((t,v)=>t+(v.avg_logprob||0),0)/s.length:-1};
   const [a,n]=await Promise.all([call(''),call('nl')]);
   const lg=String(a.language||'').toLowerCase();
-  const other=/^(english|en|french|fr)$/.test(lg);
+  const other=/^(english|en)$/.test(lg); // French is ignored: he uses English to ask for help, and accented Dutch is often misheard as French
   // If the detector heard English or French and the two texts differ, keep both: he sees both lines and Daan decides which one he meant.
   const nt=(n.text||'').trim(), at=(a.text||'').trim();
-  lastAlt=(other&&at&&nz(at)!==nz(nt))?{lang:/^(french|fr)$/.test(lg)?'fr':'en',other:clean(a),nl:clean(n)}:null;
+  lastAlt=(other&&at&&nz(at)!==nz(nt))?{lang:'en',other:clean(a),nl:clean(n)}:null;
   let j=n;
   if(other&&conf(a)>-0.45&&conf(a)>conf(n)+0.15)j=a;
   if(window.daanTest)window.daanTest.lastAsr={lang:lg,auto:(a.text||'').trim(),autoConf:+conf(a).toFixed(2),nl:(n.text||'').trim(),nlConf:+conf(n).toFixed(2),picked:j===a?'auto':'nl'};
@@ -406,6 +407,7 @@ function clean(j){
   const segs=Array.isArray(j.segments)?j.segments:[];
   const speech=segs.filter(s=>!(s.no_speech_prob>0.7&&s.avg_logprob<-0.8));
   let text=(segs.length?speech.map(s=>s.text).join(' '):(j.text||'')).trim();
+  if(/gesprek in het nederlands tussen/i.test(text))text='';
   if(/^[\W\d_]*$/.test(text)||/^(ondertiteld|ondertiteling|bedankt voor het kijken)/i.test(text))text='';
   return text;
 }
@@ -582,7 +584,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='28';
+const APPV='29';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
