@@ -59,6 +59,7 @@ body.typing main{padding-bottom:210px}
 .row .av{width:30px;height:30px;box-shadow:0 0 0 2px var(--card)}
 .msg{padding:11px 15px;border-radius:22px;white-space:pre-wrap;word-wrap:break-word;animation:pop .3s ease-out}
 .bot{background:var(--card);border-bottom-left-radius:6px;box-shadow:0 2px 10px rgba(120,60,10,.08)}
+.me .alt{display:block;font-size:14px;opacity:.85;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.3)}
 .me{align-self:flex-end;max-width:84%;background:linear-gradient(135deg,var(--me1),var(--me2));color:#fff;border-bottom-right-radius:6px;box-shadow:0 3px 12px rgba(33,70,139,.25)}
 .tr{display:block;color:var(--mute);font-size:15px;margin-top:6px;font-style:italic}
 .note{display:block;font-size:15px;color:var(--mute);background:var(--bg);border-radius:12px;padding:8px 10px;margin-top:8px}
@@ -168,7 +169,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 27</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 28</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -342,14 +343,20 @@ async function onAudio(){
   const ext=type.includes('webm')?'webm':type.includes('ogg')?'ogg':'m4a';
   try{
     const text=await transcribe(blob,ext);
-    if(!text){setState('idle','I didn’t catch that. Speak a bit louder and tap again');return}
-    await handleText(text);
+    if(!text&&!lastAlt){setState('idle','I didn’t catch that. Speak a bit louder and tap again');return}
+    await handleText(text,lastAlt);
   }catch(e){add('err',e.message||String(e));setState('idle','Tap to try again')}
 }
-async function handleText(text){
+async function handleText(text,alt){
   try{
-    add('msg me',text);
-    history.push({role:'user',content:text});turns++;
+    let content=text;
+    if(alt){
+      const d=add('msg me',alt.other);
+      const s=document.createElement('span');s.className='alt';s.textContent='🇳🇱 '+alt.nl;d.appendChild(s);
+      content='[Two speech recognisers heard this differently. '+(alt.lang==='fr'?'French':'English')+' recogniser: "'+alt.other+'". Dutch recogniser: "'+alt.nl+'". Decide which one he really said (the one that makes sense). If he spoke '+(alt.lang==='fr'?'French':'English')+', the Dutch line is a machine translation: ignore it.]';
+      text=alt.nl;
+    }else add('msg me',text);
+    history.push({role:'user',content});turns++;
     typing(true);
     let r;try{r=await chat()}finally{typing(false)}
     history.push({role:'assistant',content:r.reply});
@@ -385,9 +392,17 @@ async function transcribe(blob,ext){
   const [a,n]=await Promise.all([call(''),call('nl')]);
   const lg=String(a.language||'').toLowerCase();
   const other=/^(english|en|french|fr)$/.test(lg);
+  // If the detector heard English or French and the two texts differ, keep both: he sees both lines and Daan decides which one he meant.
+  const nt=(n.text||'').trim(), at=(a.text||'').trim();
+  lastAlt=(other&&at&&nz(at)!==nz(nt))?{lang:/^(french|fr)$/.test(lg)?'fr':'en',other:clean(a),nl:clean(n)}:null;
   let j=n;
   if(other&&conf(a)>-0.45&&conf(a)>conf(n)+0.15)j=a;
   if(window.daanTest)window.daanTest.lastAsr={lang:lg,auto:(a.text||'').trim(),autoConf:+conf(a).toFixed(2),nl:(n.text||'').trim(),nlConf:+conf(n).toFixed(2),picked:j===a?'auto':'nl'};
+  if(lastAlt&&(!lastAlt.other||!lastAlt.nl))lastAlt=null;
+  return clean(j);
+}
+let lastAlt=null;
+function clean(j){
   const segs=Array.isArray(j.segments)?j.segments:[];
   const speech=segs.filter(s=>!(s.no_speech_prob>0.7&&s.avg_logprob<-0.8));
   let text=(segs.length?speech.map(s=>s.text).join(' '):(j.text||'')).trim();
@@ -567,7 +582,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='27';
+const APPV='28';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
