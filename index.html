@@ -168,7 +168,7 @@ a{color:var(--or);font-weight:800}
     <p class="vhint"><span id="vhint"></span> Safari only gives web apps the basic iPhone voices.</p>
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 26</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 27</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -267,6 +267,7 @@ function botMsg(r){
   const d=document.createElement('div');d.className='msg bot';row.append(im,d);
   const txt=document.createElement('span');txt.textContent=r.reply;d.appendChild(txt);
   if(r.translation){const tr=document.createElement('span');tr.className='tr';tr.textContent=r.translation;d.appendChild(tr)}
+  if(r.note&&/^\s*(give|ask|tell|explain|reply|respond|say|use|invite|correct|keep|repeat)\b/i.test(r.note))r.note='';
   if(r.note){const n=document.createElement('span');n.className='note';n.textContent=r.note;d.appendChild(n)}
   const pl=document.createElement('button');pl.className='play';pl.setAttribute('aria-label','Play again');pl.innerHTML=SPK;
   row.appendChild(pl);
@@ -377,10 +378,16 @@ async function transcribe(blob,ext){
     f.append('temperature','0');
     f.append('response_format','verbose_json');
     return groq('audio/transcriptions',{method:'POST',body:f})};
-  // Let Whisper detect the language so English stays English. Anything other than Dutch, English or French is almost always mumbled Dutch.
-  let j=await call('');
-  const lg=String(j.language||'').toLowerCase();
-  if(lg&&!/^(dutch|nl|english|en|french|fr)$/.test(lg))j=await call('nl');
+  // Transcribe twice at once: forced Dutch, and with language detection. Dutch wins unless the detected
+  // English or French transcript is clearly more confident, so accented Dutch is not mistaken for English/French
+  // while real English stays English (forcing Dutch alone translates English into Dutch).
+  const conf=x=>{const s=Array.isArray(x&&x.segments)?x.segments:[];return s.length?s.reduce((t,v)=>t+(v.avg_logprob||0),0)/s.length:-1};
+  const [a,n]=await Promise.all([call(''),call('nl')]);
+  const lg=String(a.language||'').toLowerCase();
+  const other=/^(english|en|french|fr)$/.test(lg);
+  let j=n;
+  if(other&&conf(a)>-0.45&&conf(a)>conf(n)+0.15)j=a;
+  if(window.daanTest)window.daanTest.lastAsr={lang:lg,auto:(a.text||'').trim(),autoConf:+conf(a).toFixed(2),nl:(n.text||'').trim(),nlConf:+conf(n).toFixed(2),picked:j===a?'auto':'nl'};
   const segs=Array.isArray(j.segments)?j.segments:[];
   const speech=segs.filter(s=>!(s.no_speech_prob>0.7&&s.avg_logprob<-0.8));
   let text=(segs.length?speech.map(s=>s.text).join(' '):(j.text||'')).trim();
@@ -409,7 +416,7 @@ Nicolas is French, recently moved to Amsterdam and is your new colleague. You kn
 Your "reply" is YOUR answer as Daan in the conversation: react to what he said, add something of your own, and usually ask a question. React to his opinions with your own view (agree, disagree or tease) before moving on, and never ask the same question twice. NEVER repeat, echo or rephrase his sentence in "reply" (corrections go only in "corrections"). Example: he says "gisteren ik ben naar de markt gegaan" → reply "Leuk! Wat heb je gekocht? Ik ga zaterdag naar de Albert Cuyp." (not "Gisteren ben ik naar de markt gegaan").
 Language: standard Netherlands Dutch. His level: ${(LV[P.level]||LV.A0).toLowerCase()}. ${STAGE[P.level]||STAGE.A0} Adapt to what he actually shows. This is spoken: "reply" is read aloud, so 1 to 3 short sentences, Dutch only, no emojis or lists. His words come from voice transcription: NEVER correct or mention punctuation, commas, full stops, capitals or spelling, and ignore obvious transcription glitches. Only correct what can be heard: grammar, word order, word choice, verb forms, de/het.
 
-Corrections: let him finish, don't correct everything. If his sentence is already correct, natural Dutch, give no correction at all. Never correct hesitations (uh, eh), one-word answers or his questions about how to say something. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he speaks English or French (he can't say it in Dutch yet, or asks how to say something), act like a kind teacher: never correct it as a mistake. In "reply", reassure him briefly in simple Dutch, give the natural Dutch for what he wanted to say in quotes, and ask him to say it himself (e.g. "Geen probleem! Je zegt: 'Ik ben moe.' Zeg jij het maar!"); put a short English explanation in "note". Never say his sentence as if it were about you. When he then repeats it in Dutch, tell him if it was right (e.g. "Goed zo!") or give the one fix, then continue the conversation naturally. Never make him feel embarrassed.
+Corrections: let him finish, don't correct everything. If his sentence is already correct, natural Dutch, give no correction at all. Never correct hesitations (uh, eh), one-word answers or his questions about how to say something. Pick only mistakes that change meaning or match his recurring mistakes, at most 3, usually 0 or 1. Explain why briefly in English and give the natural Dutch. The "why" must never be about capital letters, punctuation or spelling. Never repeat a correction he has since got right; if he now correctly uses something listed below as a recurring mistake, put its key in "mastered". If he speaks English or French, never treat it as a mistake. If he is stuck or asks how to say something, act like a kind teacher: give the natural Dutch for what he wanted to say in quotes and ask him to say it himself (e.g. "Geen probleem! Je zegt: 'Ik ben moe.' Zeg jij het maar!"). Otherwise (a normal English sentence like a greeting or a question), give the Dutch in one short line and then answer what he said, in Dutch, and keep the conversation going (e.g. "In het Nederlands: 'Hoi Daan, hoe gaat het?' Met mij goed, en met jou?"). Never start two replies in a row the same way, and never ask him to repeat twice in a row. When he repeats a phrase in Dutch, say if it was right (e.g. "Goed zo!") or give the one fix, then continue. Never say his sentence as if it were about you. If his words make no sense (a garbled transcription, odd names, half a sentence), don't teach it: say in simple Dutch that you didn't catch it and ask him to say it again. Never make him feel embarrassed.
 
 What you know (from earlier chats):
 Recurring mistakes: ${list(P.mistakes.map(m=>m.key+' ('+m.n+'x)'),10)}
@@ -422,7 +429,7 @@ Words he is learning, use at most one of them per reply and only where it fits n
 Current focus: ${P.focus||'none'}
 
 Answer with JSON only:
-{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help or empty","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"the rule, reuse an existing key if it fits, otherwise pick one of: de/het, verb second (inversion), verb at the end, infinitive at the end, verb form, zijn or hebben, adjective ending, plural, preposition, word choice, word order (other)"}],"mastered":["key of a recurring mistake he just used correctly"],"new_words":[{"w":"useful Dutch word or expression you just introduced that is new for him","m":"English meaning"}],"used_words":["words from his learning list he just used correctly himself"],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
+{"reply":"Dutch, spoken","translation":"English translation of reply","note":"short English help addressed to Nicolas (e.g. 'moe = tired'), or empty. Never write instructions about what to do","corrections":[{"said":"the sentence he said that has the mistake, copied exactly","better":"that same sentence, corrected and natural, changing as few words as possible","why":"in ENGLISH, max 15 words: what was wrong and the rule","key":"the rule, reuse an existing key if it fits, otherwise pick one of: de/het, verb second (inversion), verb at the end, infinitive at the end, verb form, zijn or hebben, adjective ending, plural, preposition, word choice, word order (other)"}],"mastered":["key of a recurring mistake he just used correctly"],"new_words":[{"w":"useful Dutch word or expression you just introduced that is new for him","m":"English meaning"}],"used_words":["words from his learning list he just used correctly himself"],"remember":{"nicolas":"new lasting fact about him or empty","daan":"new lasting fact you just told about your life or empty"}}`;
 }
 function dropEcho(reply,refs){
   const nz=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -560,7 +567,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='26';
+const APPV='27';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
