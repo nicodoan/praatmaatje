@@ -170,7 +170,7 @@ a{color:var(--or);font-weight:800}
     <button class="btn ghost" id="vtest" type="button">Test voice</button>
     <p id="vres" class="vhint" style="text-align:center;font-weight:800"></p>
     <p style="text-align:center;margin-top:18px"><a href="./compare.html" style="color:var(--or);font-weight:800">Speech test</a></p>
-    <p class="vhint" style="text-align:center;margin-top:18px">App version 30</p>
+    <p class="vhint" style="text-align:center;margin-top:18px">App version 31</p>
     <button class="btn" data-close>Save</button>
   </div>
 </section>
@@ -345,10 +345,10 @@ async function onAudio(){
   try{
     const text=await transcribe(blob,ext);
     if(!text&&!lastAlt){setState('idle','I didn’t catch that. Speak a bit louder and tap again');return}
-    await handleText(text,lastAlt);
+    await handleText(text,lastAlt,lastTag);
   }catch(e){add('err',e.message||String(e));setState('idle','Tap to try again')}
 }
-async function handleText(text,alt){
+async function handleText(text,alt,tag){
   try{
     let content=text;
     if(alt){
@@ -356,7 +356,7 @@ async function handleText(text,alt){
       const s=document.createElement('span');s.className='alt';s.textContent='🇳🇱 '+alt.nl;d.appendChild(s);
       content='[Two speech recognisers heard this differently. '+(alt.lang==='fr'?'French':'English')+' recogniser: "'+alt.other+'". Dutch recogniser: "'+alt.nl+'". Decide which one he really said (the one that makes sense). If he spoke '+(alt.lang==='fr'?'French':'English')+', the Dutch line is a machine translation: ignore it.]';
       text=alt.nl;
-    }else add('msg me',text);
+    }else{add('msg me',text);if(tag)content='[He spoke English for this message] '+text}
     history.push({role:'user',content});turns++;
     typing(true);
     let r;try{r=await chat()}finally{typing(false)}
@@ -379,31 +379,38 @@ async function groq(path,opts,tries=0){
   return r.json();
 }
 async function transcribe(blob,ext){
-  const call=lang=>{const f=new FormData();
-    f.append('file',blob,'speech.'+ext);
-    f.append('model','whisper-large-v3');
-    if(lang)f.append('language',lang);
-    if(lang==='nl')f.append('prompt','Dit is een gesprek in het Nederlands tussen Nicolas en Daan.');
-    f.append('temperature','0');
-    f.append('response_format','verbose_json');
-    return groq('audio/transcriptions',{method:'POST',body:f})};
-  // Transcribe twice at once: forced Dutch, and with language detection. Dutch wins unless the detected
-  // English or French transcript is clearly more confident, so accented Dutch is not mistaken for English/French
-  // while real English stays English (forcing Dutch alone translates English into Dutch).
-  const conf=x=>{const s=Array.isArray(x&&x.segments)?x.segments:[];return s.length?s.reduce((t,v)=>t+(v.avg_logprob||0),0)/s.length:-1};
-  const [a,n]=await Promise.all([call(''),call('nl')]);
-  const lg=String(a.language||'').toLowerCase();
-  const other=/^(english|en)$/.test(lg); // French is ignored: he uses English to ask for help, and accented Dutch is often misheard as French
-  // If the detector heard English or French and the two texts differ, keep both: he sees both lines and Daan decides which one he meant.
-  const nt=(n.text||'').trim(), at=(a.text||'').trim();
-  lastAlt=(other&&at&&nz(at)!==nz(nt))?{lang:'en',other:clean(a),nl:clean(n)}:null;
-  let j=n;
-  if(other&&conf(a)>-0.45&&conf(a)>conf(n)+0.15)j=a;
-  if(window.daanTest)window.daanTest.lastAsr={lang:lg,auto:(a.text||'').trim(),autoConf:+conf(a).toFixed(2),nl:(n.text||'').trim(),nlConf:+conf(n).toFixed(2),picked:j===a?'auto':'nl'};
-  if(lastAlt&&(!lastAlt.other||!lastAlt.nl))lastAlt=null;
-  return clean(j);
+  lastAlt=null;lastTag='';
+  // Microsoft "Dutch or English" (tested best on his voice, 2026-12-12). Whisper Dutch is the backup if Microsoft fails.
+  if(S.az){try{const r=await azureListen(blob);lastTag=r.lang;return r.text}catch(e){console.warn('Microsoft listening failed, using Whisper',e)}}
+  const f=new FormData();
+  f.append('file',blob,'speech.'+ext);
+  f.append('model','whisper-large-v3');
+  f.append('language','nl');
+  f.append('temperature','0');
+  f.append('response_format','verbose_json');
+  return clean(await groq('audio/transcriptions',{method:'POST',body:f}));
 }
-let lastAlt=null;
+async function toWav(blob){
+  const buf=await blob.arrayBuffer();const ac=new (window.AudioContext||window.webkitAudioContext)();
+  let a;try{a=await new Promise((res,rej)=>ac.decodeAudioData(buf,res,rej))}finally{try{ac.close()}catch(_){}}
+  const oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(a.duration*16000)),16000);const s=oc.createBufferSource();s.buffer=a;s.connect(oc.destination);s.start();
+  const pcm=(await oc.startRendering()).getChannelData(0);
+  const v=new DataView(new ArrayBuffer(44+pcm.length*2));const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++){const x=Math.max(-1,Math.min(1,pcm[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  return new Blob([v],{type:'audio/wav'});
+}
+async function azureListen(blob){
+  const f=new FormData();f.append('audio',await toWav(blob),'speech.wav');
+  f.append('definition',JSON.stringify({locales:['nl-NL','en-US'],profanityFilterMode:'None'}));
+  const r=await fetch('https://'+S.azreg+'.api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2024-11-15',{method:'POST',headers:{'Ocp-Apim-Subscription-Key':S.az},body:f});
+  if(!r.ok)throw new Error('Microsoft '+r.status);
+  const j=await r.json();const ph=Array.isArray(j.phrases)?j.phrases:[];
+  const text=(((j.combinedPhrases||[])[0]||{}).text||ph.map(p=>p.text).join(' ')||'').trim();
+  const en=ph.filter(p=>/^en/i.test(p.locale||'')).length, nl=ph.length-en;
+  return {text,lang:en>nl?'en':''};
+}
+let lastAlt=null,lastTag='';
 function clean(j){
   const segs=Array.isArray(j.segments)?j.segments:[];
   const speech=segs.filter(s=>!(s.no_speech_prob>0.7&&s.avg_logprob<-0.8));
@@ -585,7 +592,7 @@ if(location.hash==='#test')window.daanTest={S,P,history:()=>history,transcribe,c
   async turn(text){add('msg me',text);history.push({role:'user',content:text});turns++;const r=await chat();history.push({role:'assistant',content:r.reply});r.corrections=(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better)));if(turns%8===0)autoUpdate();(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.better&&(!c.said||nz(c.said)!==nz(c.better))).slice(0,3).forEach(c=>{fixMsg(c,text);learnMistake(c)});learn(r);botMsg(r);return r},
   reset(){history=[];given=[];turns=0;welcome()},endSession};
 // auto-update: when the app opens or comes back, load the newest version if there is one
-const APPV='30';
+const APPV='31';
 async function checkUpdate(){
   if(state!=='idle'||history.length)return;
   try{const t=await (await fetch('./?check='+Date.now(),{cache:'no-store'})).text();
